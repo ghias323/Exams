@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Examination Monitoring - COMSATS University Islamabad</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f4f6fa;line-height:1.45}
+*{box-sizing:border-box}body{margin:0}
+.top{background:#142746;color:white;padding:16px max(20px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
+.header-brand{display:flex;align-items:center;gap:14px}
+.logo-img{height:48px;width:auto;object-fit:contain;background:transparent}
+main{max-width:1120px;margin:26px auto;padding:0 18px}.card{background:white;border:1px solid #e1e6ef;border-radius:14px;padding:22px;margin-bottom:18px;box-shadow:0 3px 14px #1720330a}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 16px}h3{font-size:15px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px}label{font-weight:650;font-size:13px}input,select,textarea{font:inherit;padding:11px 12px;border:1px solid #cbd3df;border-radius:8px;background:white;min-width:0}textarea{min-height:76px;resize:vertical}.required{color:#b42318}
+.checks{display:flex;flex-wrap:wrap;gap:12px}.checks label{font-weight:500;display:flex;align-items:center;gap:7px}.checks input{width:auto}
+button{border:0;border-radius:8px;padding:11px 15px;font:inherit;font-weight:650;cursor:pointer;background:#174ea6;color:white}button.secondary{background:#e9eef7;color:#19304f}button.danger{background:#fff0ef;color:#a52820}button:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.muted{color:#667085;font-size:13px}.hidden{display:none!important}.incident,.umc-entry{border:1px solid #dce3ed;border-radius:10px;padding:15px;margin:12px 0}.incident-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.notice{padding:11px 13px;border-radius:8px;background:#eef4ff;color:#173d79;margin:12px 0}.error{background:#fff0ef;color:#9c2620}.success{background:#ecfdf3;color:#067647}.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button.active{background:#142746;color:white}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e7ebf1;vertical-align:top}th{background:#f7f9fc}.pill{display:inline-block;border-radius:20px;background:#edf2f8;padding:3px 8px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f7f9fc;padding:13px;border-radius:9px}.stat strong{display:block;font-size:22px}.dept-breakdown{margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:12px;color:#334155;line-height:1.5}
+.subpanel{border:1px solid #dce3ed;background:#f8fafc;border-radius:10px;padding:15px;margin-top:16px}
+.bulk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;padding:10px 12px;background:#f8fafc;border:1px solid #dce3ed;border-radius:10px}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+button.small{padding:6px 10px;font-size:12px}
+.modal-backdrop{position:fixed;inset:0;background:#0f172a80;display:flex;align-items:center;justify-content:center;padding:18px;z-index:1000}
+.modal{background:#fff;border-radius:14px;max-width:860px;width:100%;max-height:90vh;overflow:auto;padding:22px;box-shadow:0 20px 50px #0f172a40;border:1px solid #e1e6ef}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.modal-head h3{margin:0;font-size:18px}
+.edit-box{border:1px solid #dce3ed;border-radius:10px;padding:12px;margin:10px 0;background:#fafbfd}
+.pdf-preview-card{margin-top:18px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 6px 24px #0f172a12}
+.pdf-preview-bar{background:#0f2342;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.pdf-preview-bar strong{font-size:14px}
+.pdf-preview-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pdf-preview-frame{width:100%;height:680px;border:0;display:block;background:#eef2f6}
+
+/* Print Styling with Logo support */
+@media print{
+  .top{display:flex!important;background:white!important;color:#142746!important;padding:10px 0!important;border-bottom:2px solid #142746}
+  .logo-img{filter:none!important;height:55px!important}
+  .top h1{color:#142746!important;font-size:20px!important}
+  .top .muted{color:#555!important}
+  #sessionArea,.tabs,.actions,.no-print,#setup,#auth{display:none!important}
+  body{background:white}
+  main{max-width:none;margin:0;padding:0}
+  .card{border:0;box-shadow:none;padding:0}
+  table{font-size:10px}
+  th,td{padding:5px}
+}
+@media(max-width:680px){.grid,.stats{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.card{padding:16px}}
+</style></head>
+<body>
+<header class="top">
+  <div class="header-brand">
+    <img src="10140070963494741919.png" alt="COMSATS University Islamabad Logo" class="logo-img">
+    <div>
+      <h1>Daily Examination Monitoring</h1>
+      <div class="muted" style="color:#d5dfed">COMSATS University Islamabad — Committee Reporting Portal</div>
+    </div>
+  </div>
+  <div id="sessionArea">
+    <button type="button" class="secondary" id="adminLoginBtn">Super Admin Sign in</button>
+  </div>
+</header>
+<main>
+<section id="auth" class="card hidden">
+<h2>Super Admin Sign in</h2>
+<p class="muted">Committee members do not need an account. Use this sign-in only to open the administrator dashboard and download reports.</p>
+<div class="grid">
+<div class="field"><label>Administrator email</label><input id="email" type="email" autocomplete="username"></div>
+<div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password"></div>
+</div><div class="actions"><button id="signIn" type="button">Sign in</button><button class="secondary" id="cancelAdminLogin" type="button">Cancel</button></div>
+<div id="authMsg"></div>
+</section>
+<section id="app">
+<div class="tabs"><button id="formTab" class="active">Submission form</button><button id="adminTab" class="hidden">Super Admin Dashboard</button></div>
+<div id="formPanel">
+<form id="reportForm" class="card">
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:14px">
+  <img src="10140070963494741919.png" alt="COMSATS Logo" style="height:44px;width:auto">
+  <div>
+    <h2 style="margin:0;font-size:18px">Daily Examination Monitoring Report</h2>
+    <p class="muted" style="margin:2px 0 0">COMSATS University Islamabad</p>
+  </div>
+</div>
+<p class="muted">No account or sign-in is required. Complete one report for each room / slot monitored.</p>
+<div class="grid">
+<div class="field"><label>Committee Member Name <span class="required">*</span></label><input id="memberName" required placeholder="Enter your full name"></div>
+<div class="field"><label>Current Semester <span class="required">*</span></label><input id="semester" placeholder="e.g. Fall 2026" required></div>
+<div class="field"><label>Examination Date <span class="required">*</span></label><input id="examDate" type="date" required></div>
+<div class="field"><label>Block <span class="required">*</span></label><select id="block" required><option value="">Select block</option><option>A</option><option>B</option><option>C</option><option>D</option><option>W</option><option>Other</option></select></div>
+<div class="field hidden" id="otherBlockWrap"><label>Specify block *</label><input id="otherBlock"></div>
+<div class="field"><label>Examination Slot <span class="required">*</span></label><select id="slot" required><option value="">Select slot</option><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="Other">Other</option></select></div>
+<div class="field hidden" id="otherSlotWrap"><label>Specify slot *</label><input id="otherSlot"></div>
+<div class="field"><label>Paper Starting Status <span class="required">*</span></label><select id="paperStatus" required><option value="">Select status</option><option>On Time</option><option>Late</option><option>Not Started</option><option>Not Verified</option></select></div>
+</div>
+<div id="latePaperSection" class="subpanel hidden">
+  <h3>Late Paper Starting Details</h3>
+  <div class="grid">
+    <div class="field"><label>Invigilator Name <span class="required">*</span></label><input id="lateInvigilator" placeholder="Name of invigilator"></div>
+    <div class="field"><label>Department <span class="required">*</span></label><input id="lateDepartment" placeholder="Department of invigilator"></div>
+    <div class="field"><label>Room Number <span class="required">*</span></label><input id="lateRoom" placeholder="e.g. 101"></div>
+  </div>
+</div>
+<hr style="border:0;border-top:1px solid #e6eaf0;margin:22px 0">
+<h3>Confirmed room / faculty incidents (select all that apply)</h3>
+<div class="checks">
+<label><input type="checkbox" name="flag" value="Faculty absent"> Faculty absent</label>
+<label><input type="checkbox" name="flag" value="Swap"> Swap</label>
+<label><input type="checkbox" name="flag" value="Replacement"> Replacement</label>
+<label><input type="checkbox" name="flag" value="UMC"> UMC</label>
+<label><input type="checkbox" name="flag" value="All Okay"> All Okay</label>
+</div>
+<div id="dutySection" class="hidden" style="margin-top:20px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Individual Invigilator Duty Incidents</h3><button type="button" class="secondary" id="addIncident">+ Add another</button></div>
+<p class="muted">Add a separate entry for every affected duty. For an absence followed by a replacement, record both entries.</p>
+<div id="incidentList"></div>
+</div>
+<div id="umcSection" class="hidden" style="margin-top:20px">
+  <hr style="border:0;border-top:1px solid #e6eaf0;margin:22px 0">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <h3>Unfair Means Case (UMC) Details</h3>
+    <button type="button" class="secondary" id="addUmc">+ Add another UMC case</button>
+  </div>
+  <p class="muted">Enter a separate record for each student involved in a reported UMC case.</p>
+  <div id="umcList"></div>
+</div>
+<div class="actions"><button type="button" class="secondary" id="clearForm">Clear form</button><button type="submit" id="submitReport">Submit Examination Report</button></div><div id="formMsg"></div>
+</form>
+</div>
+<div id="adminPanel" class="card hidden"><h2>Administrator dashboard</h2><div id="adminContent"></div></div>
+</section>
+</main>
+<script>
+const SUPABASE_URL = 'https://scwbksttrlxwobavgrlb.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_GYV7NrdB_hBM7n2qxChYmg_9kzaDZCj';
+const AUTH_STORAGE_KEY = 'exam_monitoring_admin_auth_v1';
+let sb=null,user=null,profile=null,incidentCount=0,sessionCheckInFlight=null,manualLogout=false;
+const DUTY_TYPES=['Faculty absent','Swap','Replacement'];
+const $=id=>document.getElementById(id);
+function msg(id,text,error=false){$(id).innerHTML=text?`<div class="notice ${error?'error':'success'}">${text}</div>`:''}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function formatDutyIncident(i){
+  const type=String(i.incident_type||'').trim();
+  const assigned=escapeHtml(i.invigilator_name||'—');
+  const dept=escapeHtml(i.department||'—');
+  const room=escapeHtml(i.room_number||'—');
+  const related=String(i.related_invigilator_name||'').trim();
+  const remarks=escapeHtml(i.remarks||'');
+  let roleLine=`Assigned duty: <b>${assigned}</b> (${dept}), Room ${room}`;
+  if(type==='Swap'){
+    roleLine+=`<br>In place (Swapped with): <b>${related?escapeHtml(related):'Not recorded'}</b>`;
+  }else if(type==='Replacement'){
+    roleLine+=`<br>In place (Replaced by): <b>${related?escapeHtml(related):'Not recorded'}</b>`;
+  }else if(related){
+    roleLine+=`<br>In place / Related: <b>${escapeHtml(related)}</b>`;
+  }
+  return `<b>${escapeHtml(type||'Incident')}</b><br>${roleLine}${remarks?'<br><span class="muted">Remarks: '+remarks+'</span>':''}`;
+}
+function normalizeFlag(flag){return flag==='Room issue'?'All Okay':flag}
+function syncLatePaperSection(){
+  const isLate=$('paperStatus').value==='Late';
+  $('latePaperSection').classList.toggle('hidden',!isLate);
+  $('lateInvigilator').required=isLate;
+  $('lateDepartment').required=isLate;
+  $('lateRoom').required=isLate;
+  if(!isLate){
+    $('lateInvigilator').value='';
+    $('lateDepartment').value='';
+    $('lateRoom').value='';
+  }
+}
+function syncIncidentRelatedField(card){
+  const type=card.querySelector('.incidentType').value;
+  const wrap=card.querySelector('.relatedWrap');
+  const input=card.querySelector('.relatedInvigilator');
+  const needsRelated=type==='Swap'||type==='Replacement';
+  wrap.classList.toggle('hidden',!needsRelated);
+  input.required=needsRelated;
+  if(!needsRelated)input.value='';
+}
+function addIncident(data={}){
+  incidentCount++;
+  const div=document.createElement('div');
+  div.className='incident';
+  div.dataset.incident='1';
+  if(data.flag_source)div.dataset.flagSource=data.flag_source;
+  div.innerHTML=`
+<div class="incident-head"><strong>Duty incident #${document.querySelectorAll('#incidentList .incident').length+1}</strong><button type="button" class="danger remove">Remove</button></div>
+<div class="grid">
+<div class="field"><label>Incident Type <span class="required">*</span></label><select class="incidentType" required><option value="">Select type</option><option>Faculty absent</option><option>Swap</option><option>Replacement</option></select></div>
+<div class="field"><label>Invigilator Name (Originally Assigned Duty) <span class="required">*</span></label><input class="invigilator" required></div>
+<div class="field"><label>Department of Originally Assigned Invigilator <span class="required">*</span></label><input class="department" required></div>
+<div class="field"><label>Room Number <span class="required">*</span></label><input class="room" required></div>
+<div class="field relatedWrap hidden"><label>Replacement / swapped with <span class="required">*</span></label><input class="relatedInvigilator" placeholder="Name of replacement or other invigilator"></div>
+<div class="field" style="grid-column:1/-1"><label>Additional Remarks / Action Taken</label><textarea class="incidentRemarks"></textarea></div>
+</div>`;
+  div.querySelector('.remove').onclick=()=>{div.remove();renumber()};
+  const typeSelect=div.querySelector('.incidentType');
+  typeSelect.onchange=()=>syncIncidentRelatedField(div);
+  $('incidentList').appendChild(div);
+  typeSelect.value=data.incident_type||'';
+  div.querySelector('.invigilator').value=data.invigilator_name||'';
+  div.querySelector('.department').value=data.department||'';
+  div.querySelector('.room').value=data.room_number||'';
+  div.querySelector('.relatedInvigilator').value=data.related_invigilator_name||'';
+  div.querySelector('.incidentRemarks').value=data.remarks||'';
+  syncIncidentRelatedField(div);
+  renumber();
+}
+function renumber(){[...document.querySelectorAll('#incidentList .incident')].forEach((x,i)=>x.querySelector('strong').textContent=`Duty incident #${i+1}`)}
+function addUmc(data={}){
+ const div=document.createElement('div');div.className='incident umc-entry';
+ div.innerHTML=`
+ <div class="incident-head"><strong>UMC case #${document.querySelectorAll('.umc-entry').length+1}</strong><button type="button" class="danger remove">Remove</button></div>
+ <div class="grid">
+  <div class="field"><label>Student Name <span class="required">*</span></label><input class="umcStudentName" required placeholder="Enter student full name"></div>
+  <div class="field"><label>Student Registration Number <span class="required">*</span></label><input class="umcRegNo" required placeholder="Enter registration number"></div>
+  <div class="field"><label>Invigilator Name <span class="required">*</span></label><input class="umcInvigilator" required placeholder="Name of invigilator"></div>
+  <div class="field"><label>Block <span class="required">*</span></label><input class="umcBlock" required placeholder="e.g. A, B, C, D or W"></div>
+  <div class="field"><label>Room Number <span class="required">*</span></label><input class="umcRoom" required placeholder="e.g. 101"></div>
+ </div>`;
+ div.querySelector('.remove').onclick=()=>{div.remove();renumberUmc()};
+ $('umcList').appendChild(div);
+ div.querySelector('.umcStudentName').value=data.student_name||'';
+ div.querySelector('.umcRegNo').value=data.student_reg_no||'';
+ div.querySelector('.umcInvigilator').value=data.invigilator_name||'';
+ div.querySelector('.umcBlock').value=data.block||'';
+ div.querySelector('.umcRoom').value=data.room_number||'';
+ renumberUmc();
+}
+function renumberUmc(){[...document.querySelectorAll('.umc-entry')].forEach((x,i)=>x.querySelector('strong').textContent=`UMC case #${i+1}`)}
+function syncUmcSection(){
+ const checked=[...document.querySelectorAll('input[name="flag"]:checked')].some(x=>x.value==='UMC');
+ const section=$('umcSection');
+ if(checked){section.classList.remove('hidden');if(!$('umcList').querySelector('.umc-entry'))addUmc();}
+ else{section.classList.add('hidden');$('umcList').innerHTML='';}
+}
+function toggleOther(){ $('otherBlockWrap').classList.toggle('hidden',$('block').value!=='Other');$('otherSlotWrap').classList.toggle('hidden',$('slot').value!=='Other')}
+function syncDutySection(){
+  const selected=[...document.querySelectorAll('input[name="flag"]:checked')]
+    .map(x=>x.value)
+    .filter(x=>DUTY_TYPES.includes(x));
+  const section=$('dutySection');
+  const list=$('incidentList');
+
+  if(!selected.length){
+    section.classList.add('hidden');
+    list.innerHTML='';
+    renumber();
+    return;
+  }
+
+  section.classList.remove('hidden');
+
+  [...list.querySelectorAll('.incident')].forEach(card=>{
+    const src=card.dataset.flagSource;
+    if(src&&!selected.includes(src))card.remove();
+  });
+
+  selected.forEach(type=>{
+    const exists=[...list.querySelectorAll('.incident')].some(
+      card=>card.dataset.flagSource===type||card.querySelector('.incidentType')?.value===type
+    );
+    if(!exists)addIncident({incident_type:type,flag_source:type});
+  });
+
+  [...list.querySelectorAll('.incident')].forEach(syncIncidentRelatedField);
+  renumber();
+}
+$('block').onchange=toggleOther;$('slot').onchange=toggleOther;$('paperStatus').onchange=syncLatePaperSection;
+document.querySelectorAll('input[name="flag"]').forEach(x=>x.addEventListener('change',()=>{syncDutySection();syncUmcSection()}));
+$('addIncident').onclick=()=>addIncident();
+$('addUmc').onclick=()=>addUmc();
+$('clearForm').onclick=()=>{ $('reportForm').reset();$('incidentList').innerHTML='';$('umcList').innerHTML='';$('formMsg').innerHTML='';toggleOther();syncLatePaperSection();syncDutySection();syncUmcSection()};
+function setTab(which){['formPanel','adminPanel'].forEach(x=>$(x).classList.add('hidden'));['formTab','adminTab'].forEach(x=>$(x).classList.remove('active'));$(which+'Panel').classList.remove('hidden');$(which+'Tab').classList.add('active');if(which==='admin')loadAdmin()}
+$('formTab').onclick=()=>setTab('form');$('adminTab').onclick=()=>setTab('admin');
+$('adminLoginBtn').onclick=()=>{$('auth').classList.remove('hidden');$('email').focus()};
+$('cancelAdminLogin').onclick=()=>{$('auth').classList.add('hidden');msg('authMsg','')};
+
+function renderLoggedOutUi(){
+  user=null;profile=null;
+  $('adminTab').classList.add('hidden');
+  $('adminPanel').classList.add('hidden');
+  $('formPanel').classList.remove('hidden');
+  $('formTab').classList.add('active');
+  $('adminLoginBtn').classList.remove('hidden');
+  $('sessionArea').innerHTML='<button type="button" class="secondary" id="adminLoginBtn">Super Admin Sign in</button>';
+  $('adminLoginBtn').onclick=()=>{$('auth').classList.remove('hidden');$('email').focus()};
+}
+
+async function initializeApp(){
+  try {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        storageKey: AUTH_STORAGE_KEY,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false
+      }
+    });
+    $('examDate').value=new Date().toLocaleDateString('en-CA');
+    const { data, error } = await sb.auth.getSession();
+    if (error) throw error;
+    if (data.session) await onSession(data.session);
+    sb.auth.onAuthStateChange(async (event, session) => {
+      if (event==='SIGNED_OUT'){
+        if(manualLogout){manualLogout=false;renderLoggedOutUi();}
+        else{
+          msg('authMsg','Session ended by Supabase auth state change. Please sign in again.',true);
+          $('auth').classList.remove('hidden');
+          renderLoggedOutUi();
+        }
+        return;
+      }
+      if ((event==='SIGNED_IN'||event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')&&session&&!sessionCheckInFlight){
+        await onSession(session);
+      }
+    });
+  } catch (error) {
+    msg('formMsg', 'Could not connect to Supabase: ' + error.message, true);
+  }
+}
+initializeApp();
+
+$('signIn').onclick=async()=>{
+  const email=$('email').value.trim(),password=$('password').value;
+  if(!email||!password)return msg('authMsg','Enter both email and password.',true);
+  $('signIn').disabled=true;msg('authMsg','');manualLogout=false;
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email,password});
+    if(error)return msg('authMsg',error.message,true);
+    if(data.session)await onSession(data.session);
+  }finally{$('signIn').disabled=false}
+};
+
+async function onSession(session){
+ if(sessionCheckInFlight)return sessionCheckInFlight;
+ sessionCheckInFlight=(async()=>{
+   try{
+     const currentUser=session.user;
+     user=currentUser;
+     $('auth').classList.add('hidden');
+     $('adminLoginBtn').classList.add('hidden');
+     $('sessionArea').innerHTML=`<span>${escapeHtml(currentUser.email)}</span> <button class="secondary" id="logout" style="margin-left:8px">Sign out</button>`;
+     $('logout').onclick=async()=>{manualLogout=true;await sb.auth.signOut();renderLoggedOutUi()};
+
+     const {data:p,error}=await sb.from('profiles').select('id,full_name,role').eq('id',currentUser.id).maybeSingle();
+     if(error){
+       $('adminTab').classList.remove('hidden');
+       setTab('admin');
+       $('adminContent').innerHTML=`<div class="notice error">Signed in as <b>${escapeHtml(currentUser.email)}</b>, but could not verify <code>profiles</code> row: ${escapeHtml(error.message)}. Check your Supabase RLS SELECT policy on <code>profiles</code>.</div>`;
+       return;
+     }
+     if(!p||p.role!=='admin'){
+       $('adminTab').classList.remove('hidden');
+       setTab('admin');
+       $('adminContent').innerHTML=`<div class="notice error">Signed in as <b>${escapeHtml(currentUser.email)}</b>, but no <code>profiles</code> row with <code>role = 'admin'</code> was found. Update <code>public.profiles</code> for user ID <code>${escapeHtml(currentUser.id)}</code>.</div>`;
+       return;
+     }
+     profile=p;
+     $('adminTab').classList.remove('hidden');
+     setTab('admin');
+   }finally{sessionCheckInFlight=null}
+ })();
+ return sessionCheckInFlight;
+}
+
+$('reportForm').onsubmit=async e=>{e.preventDefault();msg('formMsg','');const flags=[...document.querySelectorAll('input[name=flag]:checked')].map(x=>x.value);
+const incidents=[...document.querySelectorAll('#incidentList .incident')].map(x=>{
+  const type=x.querySelector('.incidentType').value;
+  const allowsRelated=type==='Swap'||type==='Replacement';
+  return {
+    incident_type:type,
+    invigilator_name:x.querySelector('.invigilator').value.trim(),
+    department:x.querySelector('.department').value.trim(),
+    room_number:x.querySelector('.room').value.trim(),
+    related_invigilator_name:allowsRelated?x.querySelector('.relatedInvigilator').value.trim():'',
+    remarks:x.querySelector('.incidentRemarks').value.trim()
+  };
+});
+const umcDetails=[...document.querySelectorAll('.umc-entry')].map(x=>({student_name:x.querySelector('.umcStudentName').value.trim(),student_reg_no:x.querySelector('.umcRegNo').value.trim(),invigilator_name:x.querySelector('.umcInvigilator').value.trim(),block:x.querySelector('.umcBlock').value.trim(),room_number:x.querySelector('.umcRoom').value.trim()}));
+
+const paperStatus=$('paperStatus').value;
+const lateInvigilator=$('lateInvigilator').value.trim();
+const lateDepartment=$('lateDepartment').value.trim();
+const lateRoom=$('lateRoom').value.trim();
+if(paperStatus==='Late'&&(!lateInvigilator||!lateDepartment||!lateRoom))return msg('formMsg','Enter the invigilator name, department, and room number when Paper Starting Status is Late.',true);
+
+if(incidents.some(x=>!x.incident_type||!x.invigilator_name||!x.department||!x.room_number))return msg('formMsg','Complete all required fields in each duty incident.',true);
+if(incidents.some(x=>(x.incident_type==='Swap'||x.incident_type==='Replacement')&&!x.related_invigilator_name))return msg('formMsg','Enter the replacement or swapped invigilator name for Swap and Replacement incidents.',true);
+if(flags.includes('UMC')&&(!umcDetails.length||umcDetails.some(x=>!x.student_name||!x.student_reg_no||!x.invigilator_name||!x.block||!x.room_number)))return msg('formMsg','Complete all required fields in each UMC case.',true);
+
+const lateSummary=paperStatus==='Late'
+  ? `Late Paper: Invigilator=${lateInvigilator}; Department=${lateDepartment}; Room=${lateRoom}`
+  : '';
+const payload={member_name:$('memberName').value.trim(),semester:$('semester').value.trim(),exam_date:$('examDate').value,block:$('block').value==='Other'?'Other: '+$('otherBlock').value.trim():$('block').value,slot:$('slot').value==='Other'?'Other: '+$('otherSlot').value.trim():$('slot').value,room_number:'Not recorded',monitoring_confirmation:'Not collected',paper_starting_status:paperStatus,remarks:lateSummary};
+if(!payload.member_name||!payload.semester||!payload.exam_date||!payload.block||!payload.slot)return msg('formMsg','Complete all required report fields.',true);
+if($('block').value==='Other'&&!$('otherBlock').value.trim())return msg('formMsg','Specify the other block.',true);
+if($('slot').value==='Other'&&!$('otherSlot').value.trim())return msg('formMsg','Specify the other slot.',true);
+$('submitReport').disabled=true;
+try{const {data:reportId,error}=await sb.rpc('submit_exam_report',{p_report:payload,p_flags:flags,p_incidents:incidents,p_umc_details:umcDetails});if(error)throw error;
+msg('formMsg','Examination report submitted successfully. Reference: '+escapeHtml(reportId));$('reportForm').reset();$('incidentList').innerHTML='';$('umcList').innerHTML='';$('memberName').value='';$('examDate').value=new Date().toLocaleDateString('en-CA');toggleOther();syncLatePaperSection();syncDutySection();syncUmcSection()
+}catch(err){msg('formMsg','Submission failed: '+err.message+'. Please contact the administrator before submitting again if you are unsure whether it was saved.',true)}finally{$('submitReport').disabled=false}};
+syncLatePaperSection();syncDutySection();syncUmcSection();
+function fmtDate(s){return new Date(s+'T00:00:00').toLocaleDateString()}
+async function fetchReports(own){let q=sb.from('exam_reports').select('*,report_flags(flag),duty_incidents(*),umc_incidents(*)').order('exam_date',{ascending:false}).order('created_at',{ascending:false});if(own)q=q.eq('created_by',user.id);return await q}
+function reportTable(rows){
+  if(!rows.length)return '<p class="muted">No reports found.</p>';
+  return `<div class="table-wrap"><table><thead><tr><th class="no-print"><input type="checkbox" id="selectAllReports" title="Select all"></th><th>Date / Semester</th><th>Member</th><th>Block / Slot / Room</th><th>Monitoring / Paper</th><th>Flags</th><th>Duty incidents</th><th>UMC details</th><th>Remarks</th><th class="no-print">Actions</th></tr></thead><tbody>${rows.map(r=>`<tr data-id="${escapeHtml(r.id)}"><td class="no-print"><input type="checkbox" class="rowSelect" value="${escapeHtml(r.id)}"></td><td>${fmtDate(r.exam_date)}<br>${escapeHtml(r.semester)}</td><td>${escapeHtml(r.member_name)}</td><td>${escapeHtml(r.block)} / ${escapeHtml(r.slot)}<br>${escapeHtml(r.room_number||'—')}<br>Duty rooms: ${(r.duty_incidents||[]).map(i=>escapeHtml(i.room_number)).join(', ')||'—'}</td><td>${escapeHtml(r.monitoring_confirmation)}<br>${escapeHtml(r.paper_starting_status)}</td><td>${(r.report_flags||[]).map(f=>`<span class="pill">${escapeHtml(normalizeFlag(f.flag))}</span>`).join(' ')||'—'}</td><td>${(r.duty_incidents||[]).map(formatDutyIncident).join('<hr>')||'—'}</td><td>${(r.umc_incidents||[]).map(u=>`<b>${escapeHtml(u.student_name)}</b> (${escapeHtml(u.student_reg_no)})<br>Invigilator: ${escapeHtml(u.invigilator_name)}<br>Block ${escapeHtml(u.block)}, Room ${escapeHtml(u.room_number)}`).join('<hr>')||'—'}</td><td>${escapeHtml(r.remarks||'—')}</td><td class="no-print"><div class="row-actions"><button type="button" class="secondary small edit-report" data-id="${escapeHtml(r.id)}">Edit</button><button type="button" class="danger small delete-report" data-id="${escapeHtml(r.id)}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`;
+}
+let adminRows=[];
+async function loadAdmin(){const el=$('adminContent');el.textContent='Loading…';const {data,error}=await fetchReports(false);if(error){el.innerHTML=`<div class="notice error">${escapeHtml(error.message)}</div>`;return}adminRows=data||[];
+const dates=[...new Set(adminRows.map(r=>r.exam_date).filter(Boolean))].sort(),semesters=[...new Set(adminRows.map(r=>r.semester).filter(Boolean))].sort();
+const departments=[...new Set(adminRows.flatMap(r=>(r.duty_incidents||[]).map(i=>(i.department||'').trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
+el.innerHTML=`<h3>Report filters</h3><div class="grid no-print">
+<div class="field"><label>Examination date</label><select id="filterDate"><option value="">All dates</option>${dates.map(x=>`<option>${x}</option>`).join('')}</select></div>
+<div class="field"><label>From date</label><input id="filterFrom" type="date"></div>
+<div class="field"><label>To date</label><input id="filterTo" type="date"></div>
+<div class="field"><label>Department</label><select id="filterDepartment"><option value="">All departments</option>${departments.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('')}</select></div>
+<div class="field"><label>Semester</label><select id="filterSemester"><option value="">All semesters</option>${semesters.map(x=>`<option>${x}</option>`).join('')}</select></div>
+<div class="field"><label>Block</label><select id="filterBlock"><option value="">All blocks</option>${['A','B','C','D','W'].map(x=>`<option>${x}</option>`).join('')}</select></div>
+<div class="field"><label>Slot</label><select id="filterSlot"><option value="">All slots</option>${['1','2','3','4'].map(x=>`<option>${x}</option>`).join('')}</select></div>
+<div class="field"><label>Arrange records by</label><select id="sortReports"><option value="date_desc">Examination date (newest first)</option><option value="date_asc">Examination date (oldest first)</option><option value="department_asc">Department (A–Z)</option><option value="department_desc">Department (Z–A)</option><option value="semester_asc">Semester (A–Z)</option><option value="block_asc">Block (A–Z)</option><option value="slot_asc">Examination slot</option><option value="member_asc">Committee member (A–Z)</option></select></div>
+</div><div class="actions no-print"><button id="resetFilters" class="secondary">Reset filters</button><button id="csvBtn">Download All CSV</button><button class="secondary" id="xlsxBtn">Download All Excel (.xlsx)</button><button id="pdfViewBtn">PDF View (All)</button><button class="secondary" id="pdfViewFilteredBtn">PDF View (Filtered)</button><button id="pdfBtn">Download PDF (All)</button><button class="secondary" id="pdfFilteredBtn">Download PDF (Filtered)</button><button class="secondary" id="printBtn">Print Filtered View</button><button class="secondary" id="refreshAdmin">Refresh</button></div>
+<div class="bulk-bar no-print"><span id="selectedCount" class="muted">0 selected</span><button type="button" class="danger small" id="deleteSelectedBtn" disabled>Delete selected</button><button type="button" class="danger small" id="deleteAllBtn">Delete all records</button><span id="adminActionMsg"></span></div>
+<div id="adminSummary" style="margin-top:18px"></div>
+<div class="card no-print" style="margin-top:18px;background:#f8fafc"><h3>Expected room coverage checker</h3><p class="muted">Choose one date, semester, block and slot above, then enter the room numbers expected for that examination session. Separate room numbers with commas or new lines. This checker compares them with submitted reports for the selected filters; it does not store the expected-room list.</p><div class="field"><label>Expected room numbers</label><textarea id="expectedRooms" placeholder="e.g. 101, 102, 103"></textarea></div><div class="actions"><button id="checkRooms">Check unmonitored rooms</button></div><div id="missingRooms"></div></div>
+<div id="adminTable" style="margin-top:18px"></div><div id="pdfPreviewPanel" class="pdf-preview-card hidden no-print">
+  <div class="pdf-preview-bar">
+    <div><strong id="pdfPreviewTitle">PDF Report Preview</strong> <span id="pdfPreviewMeta" class="muted" style="color:#cbd5e1;margin-left:8px"></span></div>
+    <div class="pdf-preview-actions">
+      <button type="button" class="small" id="pdfPreviewDownloadBtn">Download PDF</button>
+      <button type="button" class="secondary small" id="pdfPreviewPrintBtn">Print</button>
+      <button type="button" class="secondary small" id="pdfPreviewCloseBtn">Close PDF View</button>
+    </div>
+  </div>
+  <div id="pdfViewerHost" style="background:#eef2f6;min-height:680px">
+    <iframe id="pdfPreviewFrame" class="pdf-preview-frame" title="PDF Report Preview"></iframe>
+  </div>
+</div>`;
+['filterDate','filterFrom','filterTo','filterDepartment','filterSemester','filterBlock','filterSlot','sortReports'].forEach(id=>$(id).onchange=renderAdminFiltered);
+$('resetFilters').onclick=()=>{['filterDate','filterFrom','filterTo','filterDepartment','filterSemester','filterBlock','filterSlot'].forEach(id=>$(id).value='');$('sortReports').value='date_desc';renderAdminFiltered()};
+$('refreshAdmin').onclick=loadAdmin;$('csvBtn').onclick=()=>exportCsv(adminRows);$('xlsxBtn').onclick=()=>exportXlsx(adminRows);$('pdfViewBtn').onclick=()=>openPdfView(adminRows,'All Records');$('pdfViewFilteredBtn').onclick=()=>openPdfView(getFilteredAdminRows(),'Filtered Records');$('pdfBtn').onclick=()=>downloadPdfReport(adminRows,'All Records');$('pdfFilteredBtn').onclick=()=>downloadPdfReport(getFilteredAdminRows(),'Filtered Records');if($('pdfPreviewDownloadBtn'))$('pdfPreviewDownloadBtn').onclick=()=>downloadPdfReport(currentPdfRows,currentPdfScope);if($('pdfPreviewPrintBtn'))$('pdfPreviewPrintBtn').onclick=()=>printCurrentPdf();if($('pdfPreviewCloseBtn'))$('pdfPreviewCloseBtn').onclick=()=>$('pdfPreviewPanel').classList.add('hidden');$('printBtn').onclick=()=>window.print();$('checkRooms').onclick=checkMissingRooms;$('deleteSelectedBtn').onclick=()=>deleteReportsByIds(getSelectedReportIds(),`${getSelectedReportIds().length} selected report(s)`);$('deleteAllBtn').onclick=()=>deleteReportsByIds(adminRows.map(r=>String(r.id)),`ALL ${adminRows.length} report(s) in the database`);renderAdminFiltered()}
+function getFilteredAdminRows(){const dept=$('filterDepartment').value;const rows=adminRows.filter(r=>(!$('filterDate').value||r.exam_date===$('filterDate').value)&&(!$('filterFrom').value||r.exam_date>=$('filterFrom').value)&&(!$('filterTo').value||r.exam_date<=$('filterTo').value)&&(!dept||(r.duty_incidents||[]).some(i=>(i.department||'').trim()===dept))&&(!$('filterSemester').value||r.semester===$('filterSemester').value)&&(!$('filterBlock').value||r.block===$('filterBlock').value)&&(!$('filterSlot').value||r.slot===$('filterSlot').value));const mode=$('sortReports').value;const firstDept=r=>(r.duty_incidents||[]).map(i=>(i.department||'').trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b))[0]||'';const cmp=(a,b)=>String(a??'').localeCompare(String(b??''),undefined,{numeric:true,sensitivity:'base'});rows.sort((a,b)=>{switch(mode){case'date_asc':return cmp(a.exam_date,b.exam_date)||cmp(a.created_at,b.created_at);case'department_asc':return cmp(firstDept(a),firstDept(b))||cmp(a.exam_date,b.exam_date);case'department_desc':return cmp(firstDept(b),firstDept(a))||cmp(a.exam_date,b.exam_date);case'semester_asc':return cmp(a.semester,b.semester)||cmp(a.exam_date,b.exam_date);case'block_asc':return cmp(a.block,b.block)||cmp(a.exam_date,b.exam_date);case'slot_asc':return cmp(a.slot,b.slot)||cmp(a.exam_date,b.exam_date);case'member_asc':return cmp(a.member_name,b.member_name)||cmp(a.exam_date,b.exam_date);default:return cmp(b.exam_date,a.exam_date)||cmp(b.created_at,a.created_at)}});return rows}
+function formatDeptBreakdown(map){const entries=[...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));if(!entries.length)return '<div class="dept-breakdown muted">No department cases</div>';return `<div class="dept-breakdown">${entries.map(([dept,cnt])=>`${escapeHtml(dept)}: <b>${cnt}</b>`).join('<br>')}</div>`}
+function renderAdminFiltered(){const rows=getFilteredAdminRows();
+const deptByType=t=>{const m=new Map();for(const r of rows){for(const i of (r.duty_incidents||[])){if(i.incident_type===t){const d=(i.department||'').trim()||'Unspecified Department';m.set(d,(m.get(d)||0)+1)}}}return m};
+const countType=t=>rows.reduce((n,r)=>n+(r.duty_incidents||[]).filter(i=>i.incident_type===t).length,0);
+const absentDept=deptByType('Faculty absent'),swapDept=deptByType('Swap'),replacementDept=deptByType('Replacement');
+const umcDept=new Map();
+let umcTotal=0;
+for(const r of rows){
+  const hasUmcFlag=(r.report_flags||[]).some(f=>normalizeFlag(f.flag)==='UMC');
+  const umcList=r.umc_incidents||[];
+  const reportDepts=[...new Set((r.duty_incidents||[]).map(i=>(i.department||'').trim()).filter(Boolean))];
+  if(umcList.length){
+    for(const u of umcList){
+      umcTotal++;
+      const matchedDept=(r.duty_incidents||[]).find(i=>(i.invigilator_name||'').trim().toLowerCase()===(u.invigilator_name||'').trim().toLowerCase()&&(i.department||'').trim())?.department?.trim()||reportDepts[0]||(u.block?`Block ${u.block.trim()}`:'Unspecified Department');
+      umcDept.set(matchedDept,(umcDept.get(matchedDept)||0)+1);
+    }
+  }else if(hasUmcFlag){
+    umcTotal++;
+    const d=reportDepts[0]||(r.block?`Block ${r.block}`:'Unspecified Department');
+    umcDept.set(d,(umcDept.get(d)||0)+1);
+  }
+}
+const allOkayTotal=rows.reduce((n,r)=>n+(r.report_flags||[]).filter(f=>normalizeFlag(f.flag)==='All Okay').length,0);
+$('adminSummary').innerHTML=`<div class="stats"><div class="stat"><span class="muted">Reports</span><strong>${rows.length}</strong></div><div class="stat"><span class="muted">Absent duties</span><strong>${countType('Faculty absent')}</strong>${formatDeptBreakdown(absentDept)}</div><div class="stat"><span class="muted">Swap entries</span><strong>${countType('Swap')}</strong>${formatDeptBreakdown(swapDept)}</div><div class="stat"><span class="muted">Replacement entries</span><strong>${countType('Replacement')}</strong>${formatDeptBreakdown(replacementDept)}</div></div><div class="stats" style="margin-top:10px"><div class="stat"><span class="muted">UMC flags</span><strong>${umcTotal}</strong>${formatDeptBreakdown(umcDept)}</div><div class="stat"><span class="muted">All Okay flags</span><strong>${allOkayTotal}</strong></div></div>`;
+$('adminTable').innerHTML=`<h3>Reports by selected filters</h3>${reportTable(rows)}`;
+  wireTableControls();
+  updateSelectedCount();
+}
+function getSelectedReportIds(){return [...document.querySelectorAll('.rowSelect:checked')].map(x=>x.value)}
+function updateSelectedCount(){
+  const ids=getSelectedReportIds();
+  if($('selectedCount'))$('selectedCount').textContent=`${ids.length} selected`;
+  if($('deleteSelectedBtn'))$('deleteSelectedBtn').disabled=ids.length===0;
+  const allBoxes=[...document.querySelectorAll('.rowSelect')];
+  if($('selectAllReports'))$('selectAllReports').checked=allBoxes.length>0&&allBoxes.every(x=>x.checked);
+}
+function wireTableControls(){
+  const selectAll=$('selectAllReports');
+  if(selectAll)selectAll.onchange=()=>{document.querySelectorAll('.rowSelect').forEach(x=>x.checked=selectAll.checked);updateSelectedCount()};
+  document.querySelectorAll('.rowSelect').forEach(x=>x.onchange=updateSelectedCount);
+  document.querySelectorAll('.edit-report').forEach(btn=>btn.onclick=()=>openEditModal(btn.dataset.id));
+  document.querySelectorAll('.delete-report').forEach(btn=>btn.onclick=()=>deleteReportsByIds([btn.dataset.id],'this report'));
+}
+async function deleteReportsByIds(ids,label){
+  if(!ids.length)return;
+  if(!confirm(`Are you sure you want to permanently delete ${label}? This cannot be undone.`))return;
+  msg('adminActionMsg','Deleting…');
+  try{
+    const {error}=await sb.from('exam_reports').delete().in('id',ids);
+    if(error)throw error;
+    adminRows=adminRows.filter(r=>!ids.includes(String(r.id)));
+    renderAdminFiltered();
+    msg('adminActionMsg',`Deleted ${ids.length} record(s).`);
+  }catch(err){
+    msg('adminActionMsg','Delete failed: '+escapeHtml(err.message),true);
+  }
+}
+function addEditIncidentRow(data={}){
+  const div=document.createElement('div');
+  div.className='edit-box edit-incident';
+  div.innerHTML=`<div class="incident-head"><strong>Duty incident</strong><button type="button" class="danger small remove-edit-inc">Remove</button></div>
+    <div class="grid">
+      <div class="field"><label>Type</label><select class="eIncType"><option>Faculty absent</option><option>Swap</option><option>Replacement</option></select></div>
+      <div class="field"><label>Assigned Invigilator</label><input class="eIncInv"></div>
+      <div class="field"><label>Department</label><input class="eIncDept"></div>
+      <div class="field"><label>Room</label><input class="eIncRoom"></div>
+      <div class="field"><label>In Place Of That (Swap / Replacement)</label><input class="eIncRel"></div>
+      <div class="field"><label>Remarks</label><input class="eIncRem"></div>
+    </div>`;
+  div.querySelector('.remove-edit-inc').onclick=()=>div.remove();
+  $('editIncidentList').appendChild(div);
+  div.querySelector('.eIncType').value=data.incident_type||'Faculty absent';
+  div.querySelector('.eIncInv').value=data.invigilator_name||'';
+  div.querySelector('.eIncDept').value=data.department||'';
+  div.querySelector('.eIncRoom').value=data.room_number||'';
+  div.querySelector('.eIncRel').value=data.related_invigilator_name||'';
+  div.querySelector('.eIncRem').value=data.remarks||'';
+}
+function addEditUmcRow(data={}){
+  const div=document.createElement('div');
+  div.className='edit-box edit-umc';
+  div.innerHTML=`<div class="incident-head"><strong>UMC case</strong><button type="button" class="danger small remove-edit-umc">Remove</button></div>
+    <div class="grid">
+      <div class="field"><label>Student Name</label><input class="eUmcName"></div>
+      <div class="field"><label>Registration No</label><input class="eUmcReg"></div>
+      <div class="field"><label>Invigilator</label><input class="eUmcInv"></div>
+      <div class="field"><label>Block</label><input class="eUmcBlock"></div>
+      <div class="field"><label>Room</label><input class="eUmcRoom"></div>
+    </div>`;
+  div.querySelector('.remove-edit-umc').onclick=()=>div.remove();
+  $('editUmcList').appendChild(div);
+  div.querySelector('.eUmcName').value=data.student_name||'';
+  div.querySelector('.eUmcReg').value=data.student_reg_no||'';
+  div.querySelector('.eUmcInv').value=data.invigilator_name||'';
+  div.querySelector('.eUmcBlock').value=data.block||'';
+  div.querySelector('.eUmcRoom').value=data.room_number||'';
+}
+function openEditModal(id){
+  const r=adminRows.find(x=>String(x.id)===String(id));
+  if(!r)return;
+  $('editReportId').value=r.id;
+  $('editMemberName').value=r.member_name||'';
+  $('editSemester').value=r.semester||'';
+  $('editExamDate').value=r.exam_date||'';
+  $('editBlock').value=r.block||'';
+  $('editSlot').value=r.slot||'';
+  $('editPaperStatus').value=r.paper_starting_status||'On Time';
+  $('editRemarks').value=r.remarks||'';
+  const activeFlags=new Set((r.report_flags||[]).map(f=>normalizeFlag(f.flag)));
+  document.querySelectorAll('#editFlagsWrap input[type=checkbox]').forEach(cb=>cb.checked=activeFlags.has(cb.value));
+  $('editIncidentList').innerHTML='';
+  (r.duty_incidents||[]).forEach(addEditIncidentRow);
+  $('editUmcList').innerHTML='';
+  (r.umc_incidents||[]).forEach(addEditUmcRow);
+  msg('editModalMsg','');
+  $('editModalBackdrop').classList.remove('hidden');
+}
+function closeEditModal(){$('editModalBackdrop').classList.add('hidden')}
+$('closeEditModal').onclick=closeEditModal;
+$('cancelEditModal').onclick=closeEditModal;
+$('editAddIncident').onclick=()=>addEditIncidentRow();
+$('editAddUmc').onclick=()=>addEditUmcRow();
+$('editReportForm').onsubmit=async e=>{
+  e.preventDefault();
+  const id=$('editReportId').value;
+  const flags=[...document.querySelectorAll('#editFlagsWrap input[type=checkbox]:checked')].map(cb=>cb.value);
+  const incidents=[...document.querySelectorAll('.edit-incident')].map(box=>({
+    report_id:id,
+    incident_type:box.querySelector('.eIncType').value,
+    invigilator_name:box.querySelector('.eIncInv').value.trim(),
+    department:box.querySelector('.eIncDept').value.trim(),
+    room_number:box.querySelector('.eIncRoom').value.trim(),
+    related_invigilator_name:box.querySelector('.eIncRel').value.trim(),
+    remarks:box.querySelector('.eIncRem').value.trim()
+  }));
+  const umcs=[...document.querySelectorAll('.edit-umc')].map(box=>({
+    report_id:id,
+    student_name:box.querySelector('.eUmcName').value.trim(),
+    student_reg_no:box.querySelector('.eUmcReg').value.trim(),
+    invigilator_name:box.querySelector('.eUmcInv').value.trim(),
+    block:box.querySelector('.eUmcBlock').value.trim(),
+    room_number:box.querySelector('.eUmcRoom').value.trim()
+  }));
+  const updatePayload={
+    member_name:$('editMemberName').value.trim(),
+    semester:$('editSemester').value.trim(),
+    exam_date:$('editExamDate').value,
+    block:$('editBlock').value.trim(),
+    slot:$('editSlot').value.trim(),
+    paper_starting_status:$('editPaperStatus').value,
+    remarks:$('editRemarks').value.trim()
+  };
+  $('saveEditReport').disabled=true;
+  msg('editModalMsg','Saving…');
+  try{
+    const {error:uErr}=await sb.from('exam_reports').update(updatePayload).eq('id',id);
+    if(uErr)throw uErr;
+    const {error:dfErr}=await sb.from('report_flags').delete().eq('report_id',id);
+    if(dfErr)throw dfErr;
+    if(flags.length){const {error:ifErr}=await sb.from('report_flags').insert(flags.map(flag=>({report_id:id,flag})));if(ifErr)throw ifErr;}
+    const {error:diErr}=await sb.from('duty_incidents').delete().eq('report_id',id);
+    if(diErr)throw diErr;
+    if(incidents.length){const {error:iiErr}=await sb.from('duty_incidents').insert(incidents);if(iiErr)throw iiErr;}
+    const {error:duErr}=await sb.from('umc_incidents').delete().eq('report_id',id);
+    if(duErr)throw duErr;
+    if(umcs.length){const {error:iuErr}=await sb.from('umc_incidents').insert(umcs);if(iuErr)throw iuErr;}
+    closeEditModal();
+    await loadAdmin();
+    msg('adminActionMsg','Report updated successfully.');
+  }catch(err){
+    msg('editModalMsg','Save failed: '+escapeHtml(err.message),true);
+  }finally{$('saveEditReport').disabled=false}
+};
+function checkMissingRooms(){const date=$('filterDate').value,semester=$('filterSemester').value,block=$('filterBlock').value,slot=$('filterSlot').value;
+if(!date||!semester||!block||!slot){msg('missingRooms','Select a specific date, semester, block and slot before checking room coverage.',true);return}
+const expected=$('expectedRooms').value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean),submitted=new Set();
+getFilteredAdminRows().filter(r=>r.exam_date===date&&r.semester===semester&&r.block===block&&r.slot===slot).forEach(r=>(r.duty_incidents||[]).forEach(i=>{if(i.room_number)submitted.add(i.room_number.trim())}));
+const reportRooms=new Set(getFilteredAdminRows().filter(r=>r.exam_date===date&&r.semester===semester&&r.block===block&&r.slot===slot).map(r=>r.room_number).filter(Boolean));
+const seen=new Set([...submitted,...reportRooms]);const missing=[...new Set(expected)].filter(x=>!seen.has(x));
+$('missingRooms').innerHTML=missing.length?`<div class="notice error">Potentially unmonitored rooms: <b>${missing.map(escapeHtml).join(', ')}</b></div>`:`<div class="notice success">All listed expected rooms appear in the submitted report data. Please verify the report room/slot details before treating coverage as complete.</div>`}
+function buildReportMetrics(rows){
+  const countType=t=>rows.reduce((n,r)=>n+(r.duty_incidents||[]).filter(i=>i.incident_type===t).length,0);
+  const deptByType=t=>{
+    const m=new Map();
+    for(const r of rows){
+      for(const i of (r.duty_incidents||[])){
+        if(i.incident_type===t){
+          const d=(i.department||'').trim()||'Unspecified Department';
+          m.set(d,(m.get(d)||0)+1);
+        }
+      }
+    }
+    return [...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  };
+  let umcTotal=0;
+  const umcDept=new Map();
+  for(const r of rows){
+    const hasUmcFlag=(r.report_flags||[]).some(f=>normalizeFlag(f.flag)==='UMC');
+    const umcList=r.umc_incidents||[];
+    const reportDepts=[...new Set((r.duty_incidents||[]).map(i=>(i.department||'').trim()).filter(Boolean))];
+    if(umcList.length){
+      for(const u of umcList){
+        umcTotal++;
+        const matchedDept=(r.duty_incidents||[]).find(i=>(i.invigilator_name||'').trim().toLowerCase()===(u.invigilator_name||'').trim().toLowerCase()&&(i.department||'').trim())?.department?.trim()||reportDepts[0]||(u.block?`Block ${u.block.trim()}`:'Unspecified Department');
+        umcDept.set(matchedDept,(umcDept.get(matchedDept)||0)+1);
+      }
+    }else if(hasUmcFlag){
+      umcTotal++;
+      const d=reportDepts[0]||(r.block?`Block ${r.block}`:'Unspecified Department');
+      umcDept.set(d,(umcDept.get(d)||0)+1);
+    }
+  }
+  const allOkayTotal=rows.reduce((n,r)=>n+(r.report_flags||[]).filter(f=>normalizeFlag(f.flag)==='All Okay').length,0);
+  const paperBreakdown=new Map();
+  for(const r of rows){
+    const p=(r.paper_starting_status||'Unspecified').trim();
+    paperBreakdown.set(p,(paperBreakdown.get(p)||0)+1);
+  }
+  return {
+    totalReports:rows.length,
+    absentCount:countType('Faculty absent'),
+    swapCount:countType('Swap'),
+    replacementCount:countType('Replacement'),
+    umcTotal,
+    allOkayTotal,
+    absentDept:deptByType('Faculty absent'),
+    swapDept:deptByType('Swap'),
+    replacementDept:deptByType('Replacement'),
+    umcDept:[...umcDept.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),
+    paperBreakdown:[...paperBreakdown.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
+  };
+}
+function formatDutyText(i){
+  const t=String(i.incident_type||'Incident').trim();
+  const assigned=`${i.invigilator_name||'—'} (${i.department||'—'}, Room ${i.room_number||'—'})`;
+  const rel=(i.related_invigilator_name||'').trim();
+  const role=t==='Swap'?`Swapped with: ${rel||'Not recorded'}`:t==='Replacement'?`Replaced by: ${rel||'Not recorded'}`:(rel?`In place / Related: ${rel}`:'No replacement/swap');
+  return `${t} | Assigned Duty: ${assigned} | ${role}${i.remarks?' | Remarks: '+i.remarks:''}`;
+}
+function exportCsv(rows){
+  const headers=['Record #','Date','Semester','Committee Member','Block','Slot','Paper Starting Status','Flags','Duty Incidents (Assigned & In Place)','UMC Details','Remarks'];
+  const quote=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+  const lines=[headers.map(quote).join(',')];
+  rows.forEach((r,idx)=>{
+    lines.push([
+      idx+1,
+      r.exam_date,r.semester,r.member_name,r.block,r.slot,
+      r.paper_starting_status,
+      (r.report_flags||[]).map(x=>normalizeFlag(x.flag)).join('; '),
+      (r.duty_incidents||[]).map(formatDutyText).join(' || '),
+      (r.umc_incidents||[]).map(u=>`Student: ${u.student_name} (${u.student_reg_no}) | Invigilator: ${u.invigilator_name} | Block ${u.block}, Room ${u.room_number}`).join(' || '),
+      r.remarks||''
+    ].map(quote).join(','));
+  });
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='examination-monitoring-all-records.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+async function exportXlsx(rows){
+  if(!window.ExcelJS){
+    const data=rows.map((r,idx)=>({
+      '#':idx+1,'Examination Date':r.exam_date,'Semester':r.semester,'Committee Member':r.member_name,
+      'Block':r.block,'Slot':r.slot,'Paper Status':r.paper_starting_status,
+      'Flags':(r.report_flags||[]).map(x=>normalizeFlag(x.flag)).join('; '),
+      'Duty Incidents':(r.duty_incidents||[]).map(formatDutyText).join(' || '),
+      'UMC Details':(r.umc_incidents||[]).map(u=>`${u.student_name} (${u.student_reg_no}) - ${u.invigilator_name} [Block ${u.block}, Room ${u.room_number}]`).join(' || '),
+      'Remarks':r.remarks||''
+    }));
+    const ws=XLSX.utils.json_to_sheet(data);
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'All Exam Reports');
+    XLSX.writeFile(wb,'examination-monitoring-all-records.xlsx');
+    return;
+  }
+  const m=buildReportMetrics(rows);
+  const wb=new ExcelJS.Workbook();
+  wb.creator='COMSATS University Islamabad Examination Monitoring Portal';
+  wb.created=new Date();
+
+  const sumWs=wb.addWorksheet('Executive Summary',{views:[{showGridLines:true}]});
+  sumWs.mergeCells('A1:E1');
+  sumWs.getCell('A1').value='COMSATS UNIVERSITY ISLAMABAD — DAILY EXAMINATION MONITORING REPORT';
+  sumWs.getCell('A1').font={name:'Calibri',size:14,bold:true,color:{argb:'FFFFFFFF'}};
+  sumWs.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2342'}};
+  sumWs.getCell('A1').alignment={vertical:'middle',horizontal:'left',indent:1};
+  sumWs.getRow(1).height=36;
+
+  sumWs.mergeCells('A2:E2');
+  sumWs.getCell('A2').value=`Generated: ${new Date().toLocaleString()}   |   Scope: ALL Records (${rows.length})   |   COMSATS University Islamabad`;
+  sumWs.getCell('A2').font={name:'Calibri',size:10.5,italic:true,color:{argb:'FF1E3A66'}};
+  sumWs.getCell('A2').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE9EEF7'}};
+  sumWs.getRow(2).height=22;
+
+  const kpis=[
+    ['Total Reports',m.totalReports],
+    ['Absent Duties',m.absentCount],
+    ['Swap Entries',m.swapCount],
+    ['Replacement Entries',m.replacementCount],
+    ['UMC Cases',m.umcTotal],
+    ['All Okay Flags',m.allOkayTotal]
+  ];
+  const kh=sumWs.addRow(['Key Metric','Count']);
+  kh.height=24;
+  kh.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E3A66'}};});
+  kpis.forEach(([k,v],idx)=>{
+    const row=sumWs.addRow([k,v]);
+    row.height=21;
+    row.getCell(1).font={bold:true,color:{argb:'FF0F172A'}};
+    row.getCell(2).numFmt='#,##0';
+    row.getCell(2).alignment={horizontal:'right'};
+    const bg=idx%2===0?'FFF8FAFC':'FFFFFFFF';
+    row.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};c.border={top:{style:'thin',color:{argb:'FFE2E8F0'}},bottom:{style:'thin',color:{argb:'FFE2E8F0'}},left:{style:'thin',color:{argb:'FFE2E8F0'}},right:{style:'thin',color:{argb:'FFE2E8F0'}}};});
+  });
+
+  sumWs.addRow([]);
+  const deptHeader=sumWs.addRow(['Department Breakdown','Absent','Swaps','Replacements','UMC']);
+  deptHeader.height=24;
+  deptHeader.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2342'}};});
+  const allDepts=new Set([
+    ...m.absentDept.map(x=>x[0]),
+    ...m.swapDept.map(x=>x[0]),
+    ...m.replacementDept.map(x=>x[0]),
+    ...m.umcDept.map(x=>x[0])
+  ]);
+  const toMap=arr=>new Map(arr);
+  const absMap=toMap(m.absentDept),swpMap=toMap(m.swapDept),repMap=toMap(m.replacementDept),umcMap=toMap(m.umcDept);
+  [...allDepts].sort((a,b)=>a.localeCompare(b)).forEach((d,idx)=>{
+    const r=sumWs.addRow([d,absMap.get(d)||0,swpMap.get(d)||0,repMap.get(d)||0,umcMap.get(d)||0]);
+    r.height=20;
+    const bg=idx%2===0?'FFF8FAFC':'FFFFFFFF';
+    r.eachCell((c,ci)=>{
+      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};
+      if(ci>1){c.numFmt='#,##0';c.alignment={horizontal:'right'};}
+      c.border={top:{style:'thin',color:{argb:'FFE2E8F0'}},bottom:{style:'thin',color:{argb:'FFE2E8F0'}},left:{style:'thin',color:{argb:'FFE2E8F0'}},right:{style:'thin',color:{argb:'FFE2E8F0'}}};
+    });
+  });
+  sumWs.columns=[{width:32},{width:14},{width:14},{width:16},{width:14}];
+
+  const repWs=wb.addWorksheet('All Monitoring Records',{views:[{state:'frozen',ySplit:3}]});
+  repWs.mergeCells('A1:K1');
+  repWs.getCell('A1').value='COMSATS UNIVERSITY ISLAMABAD — EXAMINATION MONITORING RECORDS';
+  repWs.getCell('A1').font={name:'Calibri',size:13,bold:true,color:{argb:'FFFFFFFF'}};
+  repWs.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2342'}};
+  repWs.getRow(1).height=32;
+
+  const headers=['#','Date','Semester','Committee Member','Block','Slot','Paper Status','Flags','Duty Incidents (Assigned vs In Place)','UMC Cases','Remarks'];
+  const hRow=repWs.addRow(headers);
+  hRow.height=26;
+  hRow.eachCell(c=>{
+    c.font={name:'Calibri',size:10.5,bold:true,color:{argb:'FFFFFFFF'}};
+    c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E3A66'}};
+    c.alignment={vertical:'middle',horizontal:'left',wrapText:true};
+  });
+  repWs.autoFilter={from:'A3',to:'K3'};
+
+  rows.forEach((r,idx)=>{
+    const row=repWs.addRow([
+      idx+1,
+      r.exam_date||'',
+      r.semester||'',
+      r.member_name||'',
+      r.block||'',
+      r.slot||'',
+      r.paper_starting_status||'',
+      (r.report_flags||[]).map(f=>normalizeFlag(f.flag)).join(', ')||'—',
+      (r.duty_incidents||[]).map(formatDutyText).join('\n')||'—',
+      (r.umc_incidents||[]).map(u=>`${u.student_name} (${u.student_reg_no}) — Invigilator: ${u.invigilator_name}, Block ${u.block}, Room ${u.room_number}`).join('\n')||'—',
+      r.remarks||''
+    ]);
+    const bg=idx%2===0?'FFFFFFFF':'FFF8FAFC';
+    row.eachCell(c=>{
+      c.font={name:'Calibri',size:10,color:{argb:'FF172033'}};
+      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};
+      c.alignment={vertical:'top',horizontal:'left',wrapText:true};
+      c.border={top:{style:'thin',color:{argb:'FFE2E8F0'}},bottom:{style:'thin',color:{argb:'FFE2E8F0'}},left:{style:'thin',color:{argb:'FFE2E8F0'}},right:{style:'thin',color:{argb:'FFE2E8F0'}}};
+    });
+    const incLines=Math.max(1,(r.duty_incidents||[]).length*2,(r.umc_incidents||[]).length);
+    row.height=Math.max(24,incLines*16);
+  });
+  repWs.columns=[{width:6},{width:13},{width:14},{width:22},{width:10},{width:10},{width:15},{width:18},{width:54},{width:36},{width:28}];
+
+  const buf=await wb.xlsx.writeBuffer();
+  const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='examination-monitoring-all-records.xlsx';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+let currentPdfRows = [];
+let currentPdfScope = 'All Records';
+let currentPdfBlobUrl = null;
+let currentPdfFilename = 'examination-monitoring-report.pdf';
+
+function sanitizePdfText(v){
+  return String(v ?? '')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2014\u2013]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/\u00B7/g, '|')
+    .replace(/\u2014/g, '-')
+    .replace(/—/g, '-')
+    .replace(/·/g, '|')
+    .replace(/[^\x20-\x7E\n]/g, ' ');
+}
+
+function wrapPdfLines(text, maxChars){
+  const clean = sanitizePdfText(text);
+  const paras = clean.split('\n');
+  const out = [];
+  for(const p of paras){
+    const words = p.trim().split(/\s+/).filter(Boolean);
+    if(!words.length){ out.push(''); continue; }
+    let line = words[0];
+    for(let i=1;i<words.length;i++){
+      const next = line + ' ' + words[i];
+      if(next.length <= maxChars){ line = next; }
+      else { out.push(line); line = words[i]; }
+    }
+    out.push(line);
+  }
+  return out.length ? out : [''];
+}
+
+function buildDeptCaseMatrix(rows){
+  const map = new Map();
+  const ensure = (dept) => {
+    const key = String(dept || '').trim() || 'Unspecified Department';
+    if(!map.has(key)){
+      map.set(key, { dept: key, absent: 0, swap: 0, replacement: 0, umc: 0, total: 0 });
+    }
+    return map.get(key);
+  };
+
+  for(const r of rows){
+    const incidents = r.duty_incidents || [];
+    for(const inc of incidents){
+      const entry = ensure(inc.department);
+      const t = String(inc.incident_type || '').trim();
+      if(t === 'Faculty absent') entry.absent++;
+      else if(t === 'Swap') entry.swap++;
+      else if(t === 'Replacement') entry.replacement++;
+    }
+
+    const umcList = r.umc_incidents || [];
+    const hasUmcFlag = (r.report_flags || []).some(f => normalizeFlag(f.flag) === 'UMC');
+    const reportDepts = [...new Set(incidents.map(i => (i.department || '').trim()).filter(Boolean))];
+    if(umcList.length){
+      for(const u of umcList){
+        const inv = String(u.invigilator_name || '').trim().toLowerCase();
+        const matched = incidents.find(i =>
+          String(i.invigilator_name || '').trim().toLowerCase() === inv &&
+          String(i.department || '').trim()
+        );
+        const deptName = matched?.department?.trim() || reportDepts[0] || (u.block ? `Block ${String(u.block).trim()}` : 'Unspecified Department');
+        ensure(deptName).umc++;
+      }
+    }else if(hasUmcFlag){
+      const deptName = reportDepts[0] || (r.block ? `Block ${String(r.block).trim()}` : 'Unspecified Department');
+      ensure(deptName).umc++;
+    }
+  }
+
+  return [...map.values()]
+    .map(d => ({ ...d, total: d.absent + d.swap + d.replacement + d.umc }))
+    .filter(d => d.total > 0)
+    .sort((a, b) => b.total - a.total || a.dept.localeCompare(b.dept));
+}
+
+async function generateRealPdfBlob(rows, scopeLabel='All Records'){
+  const m = buildReportMetrics(rows);
+  const pdfLib = window.PDFLib;
+  if(!pdfLib || !pdfLib.PDFDocument){
+    throw new Error('PDF library failed to load. Check internet access to jsdelivr CDN.');
+  }
+  const { PDFDocument, StandardFonts, rgb } = pdfLib;
+  const doc = await PDFDocument.create();
+  const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
+  const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  const pageW = 841.89; // A4 landscape
+  const pageH = 595.28;
+  const margin = 28;
+  const navy = rgb(0.06, 0.14, 0.27);
+  const blue = rgb(0.09, 0.31, 0.65);
+  const slate = rgb(0.39, 0.45, 0.55);
+  const ink = rgb(0.09, 0.13, 0.20);
+  const lightBg = rgb(0.97, 0.98, 0.99);
+  const borderCol = rgb(0.84, 0.88, 0.93);
+  const white = rgb(1, 1, 1);
+
+  const cols = [
+    { key:'num', title:'#', w:24 },
+    { key:'date', title:'Date / Sem', w:72 },
+    { key:'member', title:'Member', w:86 },
+    { key:'blk', title:'Blk/Slot', w:56 },
+    { key:'status', title:'Paper', w:62 },
+    { key:'flags', title:'Flags', w:74 },
+    { key:'duty', title:'Duty Incidents (Assigned & In Place)', w:212 },
+    { key:'umc', title:'UMC Details', w:112 },
+    { key:'rem', title:'Remarks', w:88 }
+  ];
+
+  const drawHeader = (page, pageNum, totalPages) => {
+    page.drawRectangle({ x: margin, y: pageH - 72, width: pageW - margin*2, height: 48, color: navy });
+    // Text title featuring COMSATS
+    page.drawText(sanitizePdfText('COMSATS UNIVERSITY ISLAMABAD'), {
+      x: margin + 14, y: pageH - 42, size: 12, font: fontBold, color: rgb(0.85, 0.92, 1)
+    });
+    page.drawText(sanitizePdfText('Daily Examination Monitoring Committee - Official Report'), {
+      x: margin + 14, y: pageH - 56, size: 11, font: fontBold, color: white
+    });
+    page.drawText(sanitizePdfText(`Scope: ${scopeLabel} (${rows.length} records)   |   Generated: ${new Date().toLocaleString()}`), {
+      x: margin + 14, y: pageH - 68, size: 7.5, font: fontRegular, color: rgb(0.74, 0.82, 0.95)
+    });
+
+    // KPI strip on page 1
+    let tableTop = pageH - 88;
+    if(pageNum === 1){
+      const kpis = [
+        ['Reports', m.totalReports],
+        ['Absent', m.absentCount],
+        ['Swaps', m.swapCount],
+        ['Replacements', m.replacementCount],
+        ['UMC', m.umcTotal],
+        ['All Okay', m.allOkayTotal]
+      ];
+      const kw = (pageW - margin*2 - 5*6) / 6;
+      kpis.forEach(([label, val], idx) => {
+        const kx = margin + idx*(kw+6);
+        const ky = pageH - 114;
+        page.drawRectangle({ x: kx, y: ky, width: kw, height: 34, color: lightBg, borderColor: borderCol, borderWidth: 0.8 });
+        page.drawRectangle({ x: kx, y: ky + 31, width: kw, height: 3, color: blue });
+        page.drawText(sanitizePdfText(String(label).toUpperCase()), { x: kx + 8, y: ky + 20, size: 7, font: fontBold, color: slate });
+        page.drawText(sanitizePdfText(String(val)), { x: kx + 8, y: ky + 7, size: 12, font: fontBold, color: navy });
+      });
+
+      // Individual department breakdown table (Absent, Swaps, Replacements, UMC, Total)
+      const deptRows = buildDeptCaseMatrix(rows);
+      const dCols = [
+        { title: 'Invigilator Department', w: 305 },
+        { title: 'Absent', w: 72 },
+        { title: 'Swapped', w: 72 },
+        { title: 'Replaced', w: 72 },
+        { title: 'UMC', w: 72 },
+        { title: 'Total Cases', w: 192.89 }
+      ];
+      let dy = pageH - 126;
+      page.drawText(sanitizePdfText('Department-wise Case Breakdown (COMSATS University Islamabad)'), {
+        x: margin, y: dy, size: 9, font: fontBold, color: navy
+      });
+      dy -= 14;
+      let dx = margin;
+      page.drawRectangle({ x: margin, y: dy - 16, width: pageW - margin*2, height: 16, color: navy });
+      dCols.forEach((dc, di) => {
+        page.drawText(sanitizePdfText(dc.title), { x: dx + 5, y: dy - 11, size: 7.3, font: fontBold, color: white });
+        dx += dc.w;
+      });
+      dy -= 16;
+      const visibleDepts = deptRows.slice(0, 8);
+      visibleDepts.forEach((dr, rIdx) => {
+        const rh = 14;
+        if(rIdx % 2 === 1){
+          page.drawRectangle({ x: margin, y: dy - rh, width: pageW - margin*2, height: rh, color: lightBg });
+        }
+        let cx = margin;
+        const vals = [dr.dept, String(dr.absent), String(dr.swap), String(dr.replacement), String(dr.umc), String(dr.total)];
+        dCols.forEach((dc, ci) => {
+          page.drawRectangle({ x: cx, y: dy - rh, width: dc.w, height: rh, borderColor: borderCol, borderWidth: 0.4 });
+          page.drawText(sanitizePdfText(vals[ci]), { x: cx + 5, y: dy - 10, size: 7.2, font: ci===0||ci===5 ? fontBold : fontRegular, color: ink });
+          cx += dc.w;
+        });
+        dy -= rh;
+      });
+      if(deptRows.length > 8){
+        page.drawText(sanitizePdfText(`+${deptRows.length - 8} more departments included in full appendix page.`), {
+          x: margin + 4, y: dy - 10, size: 6.8, font: fontRegular, color: slate
+        });
+        dy -= 12;
+      }
+      tableTop = dy - 10;
+    }
+    let tx = margin;
+    page.drawRectangle({ x: margin, y: tableTop - 20, width: pageW - margin*2, height: 20, color: blue });
+    cols.forEach(c => {
+      page.drawText(sanitizePdfText(c.title), { x: tx + 4, y: tableTop - 13, size: 7.5, font: fontBold, color: white });
+      tx += c.w;
+    });
+
+    // Footer
+    page.drawLine({ start: { x: margin, y: 24 }, end: { x: pageW - margin, y: 24 }, thickness: 0.6, color: borderCol });
+    page.drawText(sanitizePdfText(`COMSATS University Islamabad — Examination Monitoring Archive`), { x: margin, y: 12, size: 7.5, font: fontRegular, color: slate });
+    page.drawText(sanitizePdfText(`Page ${pageNum} of ${totalPages}`), { x: pageW - margin - 65, y: 12, size: 7.5, font: fontBold, color: slate });
+
+    return tableTop - 20;
+  };
+
+  // Pre-build row layouts to know total pages
+  const layouts = rows.map((r, i) => {
+    const dutyLines = (r.duty_incidents||[]).length
+      ? (r.duty_incidents||[]).flatMap((inc, idx) => {
+          const base = formatDutyText(inc);
+          return wrapPdfLines((idx?'- ':'' ) + base, 42);
+        })
+      : ['-'];
+    const umcLines = (r.umc_incidents||[]).length
+      ? (r.umc_incidents||[]).flatMap(u => wrapPdfLines(`${u.student_name} (${u.student_reg_no}) - ${u.invigilator_name} [Blk ${u.block}, Rm ${u.room_number}]`, 22))
+      : ['-'];
+    const cells = {
+      num: [String(i+1)],
+      date: wrapPdfLines(`${r.exam_date||''}\n${r.semester||''}`, 14),
+      member: wrapPdfLines(r.member_name||'-', 17),
+      blk: wrapPdfLines(`${r.block||'-'} / S${r.slot||'-'}`, 11),
+      status: wrapPdfLines(r.paper_starting_status||'-', 12),
+      flags: wrapPdfLines((r.report_flags||[]).map(f=>normalizeFlag(f.flag)).join(', ')||'-', 14),
+      duty: dutyLines,
+      umc: umcLines,
+      rem: wrapPdfLines(r.remarks||'-', 17)
+    };
+    const maxLines = Math.max(...cols.map(c => (cells[c.key]||['']).length));
+    const height = Math.max(18, maxLines * 9.5 + 8);
+    return { cells, height };
+  });
+
+  const pagesData = [];
+  let curPageRows = [];
+  let curY = pageH - 150;
+  let isFirst = true;
+  const usableBottom = 36;
+  for(const item of layouts){
+    if(curY - item.height < usableBottom){
+      pagesData.push(curPageRows);
+      curPageRows = [];
+      isFirst = false;
+      curY = pageH - 108;
+    }
+    curPageRows.push(item);
+    curY -= item.height;
+  }
+  pagesData.push(curPageRows);
+  const totalPages = pagesData.length;
+
+  pagesData.forEach((pRows, pIdx) => {
+    const page = doc.addPage([pageW, pageH]);
+    let y = drawHeader(page, pIdx + 1, totalPages);
+    pRows.forEach((item, rIdx) => {
+      const rowY = y - item.height;
+      if(rIdx % 2 === 1){
+        page.drawRectangle({ x: margin, y: rowY, width: pageW - margin*2, height: item.height, color: lightBg });
+      }
+      let cx = margin;
+      cols.forEach(c => {
+        page.drawRectangle({ x: cx, y: rowY, width: c.w, height: item.height, borderColor: borderCol, borderWidth: 0.5 });
+        const lines = item.cells[c.key] || ['-'];
+        let ly = y - 10;
+        for(const line of lines){
+          if(ly < rowY + 3) break;
+          page.drawText(line, { x: cx + 3.5, y: ly, size: 7.2, font: c.key==='num'?fontBold:fontRegular, color: ink });
+          ly -= 9.5;
+        }
+        cx += c.w;
+      });
+      y = rowY;
+    });
+  });
+
+  // Dedicated Department-wise Case Breakdown page
+  const deptMatrix = buildDeptCaseMatrix(rows);
+  if(deptMatrix.length){
+    const dPage = doc.addPage([pageW, pageH]);
+    dPage.drawRectangle({ x: margin, y: pageH - 72, width: pageW - margin*2, height: 48, color: navy });
+    dPage.drawText(sanitizePdfText('COMSATS UNIVERSITY ISLAMABAD'), {
+      x: margin + 14, y: pageH - 42, size: 12, font: fontBold, color: rgb(0.85, 0.92, 1)
+    });
+    dPage.drawText(sanitizePdfText('Department-wise Invigilator Case Breakdown Report'), {
+      x: margin + 14, y: pageH - 56, size: 11, font: fontBold, color: white
+    });
+    dPage.drawText(sanitizePdfText(`Scope: ${scopeLabel}   |   Individual counts by Invigilator Department (Absent, Swapped, Replaced, UMC)`), {
+      x: margin + 14, y: pageH - 68, size: 7.5, font: fontRegular, color: rgb(0.74, 0.82, 0.95)
+    });
+    const dCols = [
+      { title: '#', w: 34 },
+      { title: 'Invigilator Department', w: 310 },
+      { title: 'Faculty Absent', w: 96 },
+      { title: 'Swapped', w: 96 },
+      { title: 'Replaced', w: 96 },
+      { title: 'UMC', w: 80 },
+      { title: 'Total Cases', w: 73.89 }
+    ];
+    let dy = pageH - 96;
+    let dx = margin;
+    dPage.drawRectangle({ x: margin, y: dy - 20, width: pageW - margin*2, height: 20, color: blue });
+    dCols.forEach(dc => {
+      dPage.drawText(sanitizePdfText(dc.title), { x: dx + 5, y: dy - 13, size: 7.8, font: fontBold, color: white });
+      dx += dc.w;
+    });
+    dy -= 20;
+    let sumAbs=0, sumSwp=0, sumRep=0, sumUmc=0, sumTot=0;
+    deptMatrix.forEach((dm, i) => {
+      const rh = 18;
+      if(dy - rh < 44){
+        dy = pageH - 60;
+      }
+      if(i % 2 === 1){
+        dPage.drawRectangle({ x: margin, y: dy - rh, width: pageW - margin*2, height: rh, color: lightBg });
+      }
+      let cx = margin;
+      const vals = [String(i+1), dm.dept, String(dm.absent), String(dm.swap), String(dm.replacement), String(dm.umc), String(dm.total)];
+      dCols.forEach((dc, ci) => {
+        dPage.drawRectangle({ x: cx, y: dy - rh, width: dc.w, height: rh, borderColor: borderCol, borderWidth: 0.5 });
+        dPage.drawText(sanitizePdfText(vals[ci]), { x: cx + 5, y: dy - 12, size: 7.8, font: ci===1||ci===6 ? fontBold : fontRegular, color: ink });
+        cx += dc.w;
+      });
+      sumAbs += dm.absent; sumSwp += dm.swap; sumRep += dm.replacement; sumUmc += dm.umc; sumTot += dm.total;
+      dy -= rh;
+    });
+    const tr = 20;
+    dPage.drawRectangle({ x: margin, y: dy - tr, width: pageW - margin*2, height: tr, color: navy });
+    let cx = margin;
+    const totVals = ['', 'TOTAL (ALL DEPARTMENTS)', String(sumAbs), String(sumSwp), String(sumRep), String(sumUmc), String(sumTot)];
+    dCols.forEach((dc, ci) => {
+      dPage.drawText(sanitizePdfText(totVals[ci]), { x: cx + 5, y: dy - 13, size: 8, font: fontBold, color: white });
+      cx += dc.w;
+    });
+    dPage.drawLine({ start: { x: margin, y: 24 }, end: { x: pageW - margin, y: 24 }, thickness: 0.6, color: borderCol });
+    dPage.drawText(sanitizePdfText(`COMSATS University Islamabad — Examination Monitoring Archive`), { x: margin, y: 12, size: 7.5, font: fontRegular, color: slate });
+    dPage.drawText(sanitizePdfText(`Appendix (Department Cases)`), { x: pageW - margin - 120, y: 12, size: 7.5, font: fontBold, color: slate });
+  }
+
+  const bytes = await doc.save();
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+
+function makePdfFilename(scopeLabel){
+  const slug = String(scopeLabel||'report').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const stamp = new Date().toISOString().slice(0,10);
+  return `comsats-exam-monitoring-${slug}-${stamp}.pdf`;
+}
+
+async function openPdfView(rows, scopeLabel='All Records'){
+  const safeRows = Array.isArray(rows) ? rows : [];
+  currentPdfRows = safeRows;
+  currentPdfScope = scopeLabel;
+  currentPdfFilename = makePdfFilename(scopeLabel);
+  const panel = $('pdfPreviewPanel');
+  const host = $('pdfViewerHost');
+
+  if(!panel || !host) return;
+  $('pdfPreviewTitle').textContent = `PDF View - ${scopeLabel}`;
+  $('pdfPreviewMeta').textContent = `Generating PDF (${safeRows.length} record(s))...`;
+  panel.classList.remove('hidden');
+  wirePdfPreviewBar();
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const blob = await generateRealPdfBlob(safeRows, scopeLabel);
+    if(currentPdfBlobUrl) URL.revokeObjectURL(currentPdfBlobUrl);
+    currentPdfBlobUrl = URL.createObjectURL(blob);
+    host.innerHTML = `<iframe id="pdfPreviewFrame" src="${currentPdfBlobUrl}#view=FitH" class="pdf-preview-frame" title="PDF Report Preview"></iframe>`;
+    $('pdfPreviewMeta').textContent = `${safeRows.length} record(s) - ${currentPdfFilename}`;
+  }catch(err){
+    $('pdfPreviewMeta').textContent = 'PDF generation error';
+    host.innerHTML = `<div style="font-family:sans-serif;padding:24px;color:#9c2620"><h3>Could not render PDF</h3><p>${escapeHtml(err.message)}</p><p class="muted">You can still use <b>Print Filtered View</b> or <b>Download All Excel (.xlsx)</b>.</p></div>`;
+  }
+}
+
+async function downloadPdfReport(rows, scopeLabel='All Records'){
+  const filename = makePdfFilename(scopeLabel);
+  try{
+    const blob = await generateRealPdfBlob(rows, scopeLabel);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    msg('adminActionMsg', `Downloaded ${escapeHtml(filename)} (${rows.length} records).`);
+  }catch(err){
+    msg('adminActionMsg', `PDF download failed: ${escapeHtml(err.message)}`, true);
+  }
+}
+
+function printCurrentPdf(){
+  const frame = $('pdfPreviewFrame');
+  if(frame && frame.contentWindow){
+    try{
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+      return;
+    }catch(_){}
+  }
+  window.print();
+}
+function wirePdfPreviewBar(){
+  if($('pdfPreviewDownloadBtn'))$('pdfPreviewDownloadBtn').onclick=()=>downloadPdfReport(currentPdfRows,currentPdfScope);
+  if($('pdfPreviewPrintBtn'))$('pdfPreviewPrintBtn').onclick=()=>printCurrentPdf();
+  if($('pdfPreviewCloseBtn'))$('pdfPreviewCloseBtn').onclick=()=>$('pdfPreviewPanel').classList.add('hidden');
+}
+wirePdfPreviewBar();
+
+</script><div id="editModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="editModalTitle">Edit Examination Report</h3>
+      <button type="button" class="secondary small" id="closeEditModal">Close</button>
+    </div>
+    <form id="editReportForm">
+      <input type="hidden" id="editReportId">
+      <div class="grid">
+        <div class="field"><label>Committee Member Name *</label><input id="editMemberName" required></div>
+        <div class="field"><label>Current Semester *</label><input id="editSemester" required></div>
+        <div class="field"><label>Examination Date *</label><input id="editExamDate" type="date" required></div>
+        <div class="field"><label>Block *</label><input id="editBlock" required></div>
+        <div class="field"><label>Examination Slot *</label><input id="editSlot" required></div>
+        <div class="field"><label>Paper Starting Status *</label><select id="editPaperStatus" required><option>On Time</option><option>Late</option><option>Not Started</option><option>Not Verified</option></select></div>
+        <div class="field" style="grid-column:1/-1"><label>Remarks</label><textarea id="editRemarks"></textarea></div>
+      </div>
+      <div style="margin-top:14px">
+        <label>Flags</label>
+        <div class="checks" id="editFlagsWrap" style="margin-top:6px">
+          <label><input type="checkbox" value="Faculty absent"> Faculty absent</label>
+          <label><input type="checkbox" value="Swap"> Swap</label>
+          <label><input type="checkbox" value="Replacement"> Replacement</label>
+          <label><input type="checkbox" value="UMC"> UMC</label>
+          <label><input type="checkbox" value="All Okay"> All Okay</label>
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Duty Incidents</h3>
+          <button type="button" class="secondary small" id="editAddIncident">+ Add incident</button>
+        </div>
+        <div id="editIncidentList"></div>
+      </div>
+      <div style="margin-top:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">UMC Cases</h3>
+          <button type="button" class="secondary small" id="editAddUmc">+ Add UMC</button>
+        </div>
+        <div id="editUmcList"></div>
+      </div>
+      <div id="editModalMsg"></div>
+      <div class="actions">
+        <button type="button" class="secondary" id="cancelEditModal">Cancel</button>
+        <button type="submit" id="saveEditReport">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+</body></html>
