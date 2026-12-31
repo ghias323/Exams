@@ -229,7 +229,7 @@ function addIncident(data={}){
   $('incidentList').appendChild(div);
   typeSelect.value=data.incident_type||'';
   div.querySelector('.invigilator').value=data.invigilator_name||(selectedPublicDuty?.invigilators||'');
-  div.querySelector('.department').value=data.department||'';
+  div.querySelector('.department').value=data.department||(selectedPublicDuty?.department||'');
   div.querySelector('.room').value=data.room_number||(selectedPublicDuty?.room||'');
   div.querySelector('.relatedInvigilator').value=data.related_invigilator_name||'';
   div.querySelector('.incidentRemarks').value=data.remarks||'';
@@ -384,7 +384,15 @@ initializeApp();
 ['publicDateFilter','publicSessionFilter','publicRoomFilter'].forEach(id=>$(id).addEventListener('change',renderPublicDateSheet));$('publicBlockFilter').addEventListener('change',()=>{updatePublicRoomFilter();renderPublicDateSheet()});$('publicFacultySearch').addEventListener('input',renderPublicDateSheet);
 function selectPublicDutyRoom(card){
   const room=card.dataset.room||'',block=card.dataset.block||'',date=card.dataset.date||'',time=card.dataset.time||'',invigilators=card.dataset.invigilators||'';
-  selectedPublicDuty={room,block,date,time,invigilators};
+  // Department is taken from published date-sheet metadata when available, or from a previously recorded duty for the same invigilator.
+  const nameKey=invigilators.trim().toLowerCase();
+  const matchedDepartment=(publicDateSheetEntries.find(e=>String(e.invigilators||'').trim().toLowerCase()===nameKey&&(e.department||e.invigilator_department))?.department||publicDateSheetEntries.find(e=>String(e.invigilators||'').trim().toLowerCase()===nameKey)?.invigilator_department||'').trim();
+  const priorDepartment=(adminRows||[]).flatMap(r=>r.duty_incidents||[]).find(i=>String(i.invigilator_name||'').trim().toLowerCase()===nameKey&&String(i.department||'').trim())?.department||'';
+  // Duty sheets often put the department code directly after the invigilator name, e.g. "Dr Ali (BI)".
+  // Extract that code before falling back to explicit directory or historical metadata.
+  const departmentFromName=(invigilators.match(/\(([A-Za-z]{2,6})\)/)||[])[1]||'';
+  const department=card.dataset.department||departmentFromName||matchedDepartment||priorDepartment||'';
+  selectedPublicDuty={room,block,date,time,invigilators,department};
   if(date)$('examDate').value=date;
   const blockSelect=$('block');
   const blockOption=[...blockSelect.options].find(o=>o.value.trim().toUpperCase()===block.trim().toUpperCase());
@@ -398,6 +406,7 @@ function selectPublicDutyRoom(card){
   // Do not add duplicate room-summary or assigned-invigilator fields.
   document.querySelectorAll('#incidentList .incident').forEach(existingIncident=>{
     existingIncident.querySelector('.invigilator').value=invigilators;
+    existingIncident.querySelector('.department').value=department;
     existingIncident.querySelector('.room').value=room;
   });
   card.classList.add('duty-selected');
@@ -647,7 +656,7 @@ function renderPublicDateSheet(){
   const today=new Date().toISOString().slice(0,10);
   const dateLabel=date?(date===today?'Today · ':'')+fmtDate(date):'All dates';
   $('publicSheetSummary').textContent=`${dateLabel} · ${session?session:'Both Slots'} · Showing ${rows.length} room duties`;
-  $('publicSheetResults').innerHTML=rows.length?rows.map(e=>{const dutySession=getDutySession(e.time);return `<article class="duty-card duty-card-selectable" role="button" tabindex="0" aria-label="Select ${escapeHtml(e.room)} in Block ${escapeHtml(e.block)} for ${escapeHtml(fmtDate(e.exam_date))}" data-room="${escapeHtml(e.room)}" data-block="${escapeHtml(e.block)}" data-date="${escapeHtml(e.exam_date)}" data-time="${escapeHtml(e.time)}" data-invigilators="${escapeHtml(e.invigilators)}"><div class="duty-card-head"><div><div class="duty-room">${escapeHtml(e.room)}</div><div class="duty-meta">${escapeHtml(fmtDate(e.exam_date))} · ${escapeHtml(e.time)}</div></div><span class="pill">${dutySession} · Block ${escapeHtml(e.block)}</span></div><div class="duty-faculty">${escapeHtml(e.invigilators).replace(/\s*-\s*(?=(?:Mr|Ms|Dr|Engr)\b)/g,'<br>')}</div>${e.course?`<div class="duty-meta" style="margin-top:9px">${escapeHtml(e.course)}</div>`:''}${e.cohort?`<div class="duty-meta">${escapeHtml(e.cohort)}</div>`:''}</article>`}).join(''):'<div class="notice">No matching invigilation duties were found for this date/session. Select another date or choose another session.</div>';
+  $('publicSheetResults').innerHTML=rows.length?rows.map(e=>{const dutySession=getDutySession(e.time);return `<article class="duty-card duty-card-selectable" role="button" tabindex="0" aria-label="Select ${escapeHtml(e.room)} in Block ${escapeHtml(e.block)} for ${escapeHtml(fmtDate(e.exam_date))}" data-room="${escapeHtml(e.room)}" data-block="${escapeHtml(e.block)}" data-date="${escapeHtml(e.exam_date)}" data-time="${escapeHtml(e.time)}" data-invigilators="${escapeHtml(e.invigilators)}" data-department="${escapeHtml(e.department||e.invigilator_department||'')}"><div class="duty-card-head"><div><div class="duty-room">${escapeHtml(e.room)}</div><div class="duty-meta">${escapeHtml(fmtDate(e.exam_date))} · ${escapeHtml(e.time)}</div></div><span class="pill">${dutySession} · Block ${escapeHtml(e.block)}</span></div><div class="duty-faculty">${escapeHtml(e.invigilators).replace(/\s*-\s*(?=(?:Mr|Ms|Dr|Engr)\b)/g,'<br>')}</div>${e.course?`<div class="duty-meta" style="margin-top:9px">${escapeHtml(e.course)}</div>`:''}${e.cohort?`<div class="duty-meta">${escapeHtml(e.cohort)}</div>`:''}</article>`}).join(''):'<div class="notice">No matching invigilation duties were found for this date/session. Select another date or choose another session.</div>';
 }
 async function loadPublicDateSheet(){
   try{
