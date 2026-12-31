@@ -48,6 +48,16 @@ button.small{padding:6px 10px;font-size:12px}
   th,td{padding:5px}
 }
 @media(max-width:680px){.grid,.stats{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.card{padding:16px}}
+
+.date-sheet-hero{background:linear-gradient(135deg,#102b50,#1e5792);color:#fff;border-radius:14px;padding:20px;margin-bottom:14px}
+.date-sheet-hero h2{font-size:20px;margin:0 0 5px}.date-sheet-hero p{margin:0;color:#dbeafe}
+.date-sheet-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.date-sheet-toolbar .field label{color:#334155}.date-sheet-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.duty-card{border:1px solid #dbe4ef;border-radius:12px;padding:14px;background:#fff;box-shadow:0 2px 8px #0f172a08}
+.duty-card-selectable{cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}.duty-card-selectable:hover,.duty-card-selectable:focus{border-color:#2563eb;box-shadow:0 5px 18px #2563eb20;outline:2px solid #93c5fd;outline-offset:2px;transform:translateY(-1px)}.duty-card-selectable:after{content:"Select this room for reporting";display:block;margin-top:10px;font-size:11px;font-weight:650;color:#2563eb}
+.duty-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:9px}.duty-room{font-size:17px;font-weight:750;color:#16365c}.duty-faculty{font-weight:650;color:#172033;line-height:1.5}.duty-meta{font-size:12px;color:#64748b}.duty-card .pill{margin:3px 3px 0 0}
+@media(max-width:760px){.date-sheet-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.date-sheet-results{grid-template-columns:1fr}}
+@media(max-width:460px){.date-sheet-toolbar{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header class="top">
@@ -63,6 +73,22 @@ button.small{padding:6px 10px;font-size:12px}
   </div>
 </header>
 <main>
+<section id="publicDateSheet" class="card">
+  <div class="date-sheet-hero"><h2>Invigilation Duty Directory</h2><p>Find examination rooms and assigned invigilators by date, block or room.</p></div>
+  <div id="publicSheetStatus" class="notice">Loading the latest published date sheet…</div>
+  <div id="publicSheetSearch" class="hidden">
+    <div class="date-sheet-toolbar">
+      <div class="field"><label for="publicDateFilter">Examination date (calendar)</label><input id="publicDateFilter" type="date" aria-label="Choose examination date"></div>
+      <div class="field"><label for="publicSessionFilter">Paper session</label><select id="publicSessionFilter"><option value="">Both Slots</option><option value="Slot 1">Slot 1</option><option value="Slot 2">Slot 2</option><option value="Others">Others</option></select></div>
+      <div class="field"><label for="publicBlockFilter">Block / Area</label><select id="publicBlockFilter"><option value="">All blocks / areas</option></select></div>
+      <div class="field"><label for="publicRoomFilter">Room</label><select id="publicRoomFilter"><option value="">All rooms</option></select></div>
+      <div class="field"><label for="publicFacultySearch">Invigilator name</label><input id="publicFacultySearch" type="search" placeholder="Search faculty name"></div>
+    </div>
+    <div id="publicSheetSummary" class="muted"></div>
+    <div id="publicSheetResults" class="date-sheet-results" style="margin-top:12px"></div>
+  </div>
+</section>
+
 <section id="auth" class="card hidden">
 <h2>Super Admin Sign in</h2>
 <p class="muted">Committee members do not need an account. Use this sign-in only to open the administrator dashboard and download reports.</p>
@@ -92,7 +118,8 @@ button.small{padding:6px 10px;font-size:12px}
 <div class="field hidden" id="otherBlockWrap"><label>Specify block *</label><input id="otherBlock"></div>
 <div class="field"><label>Examination Slot <span class="required">*</span></label><select id="slot" required><option value="">Select slot</option><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="Other">Other</option></select></div>
 <div class="field hidden" id="otherSlotWrap"><label>Specify slot *</label><input id="otherSlot"></div>
-<div class="field"><label>Paper Starting Status <span class="required">*</span></label><select id="paperStatus" required><option value="">Select status</option><option>On Time</option><option>Late</option><option>Not Started</option><option>Not Verified</option></select></div>
+<div class="field"><label>Selected Room / Room Identifier</label><input id="selectedRoom" readonly placeholder="Choose a room from the Invigilation Duty Directory above"></div>
+<div class="field"><label>Paper Starting Status <span class="required">*</span></label><select id="paperStatus" required><option value="">Select status</option><option selected>On Time</option><option>Late</option><option>Not Started</option><option>Not Verified</option></select></div>
 </div>
 <div id="latePaperSection" class="subpanel hidden">
   <h3>Late Paper Starting Details</h3>
@@ -135,7 +162,7 @@ button.small{padding:6px 10px;font-size:12px}
 const SUPABASE_URL = 'https://scwbksttrlxwobavgrlb.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_GYV7NrdB_hBM7n2qxChYmg_9kzaDZCj';
 const AUTH_STORAGE_KEY = 'exam_monitoring_admin_auth_v1';
-let sb=null,user=null,profile=null,incidentCount=0,sessionCheckInFlight=null,manualLogout=false;
+let sb=null,user=null,profile=null,incidentCount=0,sessionCheckInFlight=null,manualLogout=false,selectedPublicDuty=null;
 const DUTY_TYPES=['Faculty absent','Swap','Replacement'];
 const $=id=>document.getElementById(id);
 function msg(id,text,error=false){$(id).innerHTML=text?`<div class="notice ${error?'error':'success'}">${text}</div>`:''}
@@ -200,9 +227,9 @@ function addIncident(data={}){
   typeSelect.onchange=()=>syncIncidentRelatedField(div);
   $('incidentList').appendChild(div);
   typeSelect.value=data.incident_type||'';
-  div.querySelector('.invigilator').value=data.invigilator_name||'';
+  div.querySelector('.invigilator').value=data.invigilator_name||(selectedPublicDuty?.invigilators||'');
   div.querySelector('.department').value=data.department||'';
-  div.querySelector('.room').value=data.room_number||'';
+  div.querySelector('.room').value=data.room_number||(selectedPublicDuty?.room||'');
   div.querySelector('.relatedInvigilator').value=data.related_invigilator_name||'';
   div.querySelector('.incidentRemarks').value=data.remarks||'';
   syncIncidentRelatedField(div);
@@ -275,7 +302,7 @@ $('block').onchange=toggleOther;$('slot').onchange=toggleOther;$('paperStatus').
 document.querySelectorAll('input[name="flag"]').forEach(x=>x.addEventListener('change',()=>{syncDutySection();syncUmcSection()}));
 $('addIncident').onclick=()=>addIncident();
 $('addUmc').onclick=()=>addUmc();
-$('clearForm').onclick=()=>{ $('reportForm').reset();$('incidentList').innerHTML='';$('umcList').innerHTML='';$('formMsg').innerHTML='';toggleOther();syncLatePaperSection();syncDutySection();syncUmcSection()};
+$('clearForm').onclick=()=>{ $('reportForm').reset();$('paperStatus').value='On Time';$('incidentList').innerHTML='';$('umcList').innerHTML='';$('formMsg').innerHTML='';toggleOther();syncLatePaperSection();syncDutySection();syncUmcSection()};
 function setTab(which){['formPanel','adminPanel'].forEach(x=>$(x).classList.add('hidden'));['formTab','adminTab'].forEach(x=>$(x).classList.remove('active'));$(which+'Panel').classList.remove('hidden');$(which+'Tab').classList.add('active');if(which==='admin')loadAdmin()}
 $('formTab').onclick=()=>setTab('form');$('adminTab').onclick=()=>setTab('admin');
 $('adminLoginBtn').onclick=()=>{$('auth').classList.remove('hidden');$('email').focus()};
@@ -325,7 +352,12 @@ async function initializeApp(){
         detectSessionInUrl: false
       }
     });
+    // Set the reporting form defaults using Pakistan local time.
     $('examDate').value=new Date().toLocaleDateString('en-CA');
+    $('semester').value='FA26';
+    $('slot').value=getDefaultPublicSlot()==='Slot 1'?'1':'2';
+    $('slot').dispatchEvent(new Event('change',{bubbles:true}));
+    await loadPublicDateSheet();
     const { data, error } = await sb.auth.getSession();
     if (error) throw error;
     if (data.session) await onSession(data.session);
@@ -348,6 +380,9 @@ async function initializeApp(){
   }
 }
 initializeApp();
+['publicDateFilter','publicSessionFilter','publicRoomFilter'].forEach(id=>$(id).addEventListener('change',renderPublicDateSheet));$('publicBlockFilter').addEventListener('change',()=>{updatePublicRoomFilter();renderPublicDateSheet()});$('publicFacultySearch').addEventListener('input',renderPublicDateSheet);
+function selectPublicDutyRoom(card){const room=card.dataset.room||'',block=card.dataset.block||'',date=card.dataset.date||'',time=card.dataset.time||'',invigilators=card.dataset.invigilators||'';selectedPublicDuty={room,block,date,time,invigilators};if(date)$('examDate').value=date;const blockSelect=$('block');const blockOption=[...blockSelect.options].find(o=>o.value.trim().toUpperCase()===block.trim().toUpperCase());if(blockOption){blockSelect.value=blockOption.value;blockSelect.dispatchEvent(new Event('change',{bubbles:true}));}else if(block){blockSelect.value='Other';blockSelect.dispatchEvent(new Event('change',{bubbles:true}));$('otherBlock').value=block;}const mins=(String(time).match(/(\d{1,2}):(\d{2})/)||[]);if(mins.length){const total=Number(mins[1])*60+Number(mins[2]);$('slot').value=total<(11*60+45)?'1':'2';$('slot').dispatchEvent(new Event('change',{bubbles:true}));}$('selectedRoom').value=room;const existingIncident=document.querySelector('#incidentList .incident');if(existingIncident){existingIncident.querySelector('.invigilator').value=invigilators;existingIncident.querySelector('.room').value=room;}document.getElementById('reportForm').scrollIntoView({behavior:'smooth',block:'start'});$('selectedRoom').focus({preventScroll:true});}
+$('publicSheetResults').addEventListener('click',ev=>{const card=ev.target.closest('.duty-card-selectable');if(card)selectPublicDutyRoom(card)});$('publicSheetResults').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){const card=ev.target.closest('.duty-card-selectable');if(card){ev.preventDefault();selectPublicDutyRoom(card)}}});
 
 $('signIn').onclick=async()=>{
   const email=$('email').value.trim(),password=$('password').value;
@@ -421,13 +456,13 @@ if(flags.includes('UMC')&&(!umcDetails.length||umcDetails.some(x=>!x.student_nam
 const lateSummary=paperStatus==='Late'
   ? `Late Paper: Invigilator=${lateInvigilator}; Department=${lateDepartment}; Room=${lateRoom}`
   : '';
-const payload={member_name:getMemberNameValue(),semester:getSemesterValue(),exam_date:$('examDate').value,block:$('block').value==='Other'?'Other: '+$('otherBlock').value.trim():$('block').value,slot:$('slot').value==='Other'?'Other: '+$('otherSlot').value.trim():$('slot').value,room_number:'Not recorded',monitoring_confirmation:'Not collected',paper_starting_status:paperStatus,remarks:lateSummary};
+const payload={member_name:getMemberNameValue(),semester:getSemesterValue(),exam_date:$('examDate').value,block:$('block').value==='Other'?'Other: '+$('otherBlock').value.trim():$('block').value,slot:$('slot').value==='Other'?'Other: '+$('otherSlot').value.trim():$('slot').value,room_number:$('selectedRoom').value.trim()||'Not recorded',monitoring_confirmation:'Not collected',paper_starting_status:paperStatus,remarks:lateSummary};
 if(!payload.member_name||!payload.semester||!payload.exam_date||!payload.block||!payload.slot)return msg('formMsg','Complete all required report fields, including the semester.',true);
 if($('block').value==='Other'&&!$('otherBlock').value.trim())return msg('formMsg','Specify the other block.',true);
 if($('slot').value==='Other'&&!$('otherSlot').value.trim())return msg('formMsg','Specify the other slot.',true);
 $('submitReport').disabled=true;
 try{const {data:reportId,error}=await sb.rpc('submit_exam_report',{p_report:payload,p_flags:flags,p_incidents:incidents,p_umc_details:umcDetails});if(error)throw error;
-msg('formMsg','Examination report submitted successfully. Reference: '+escapeHtml(reportId));$('reportForm').reset();$('incidentList').innerHTML='';$('umcList').innerHTML='';$('memberName').value='';$('otherMemberName').value='';syncMemberNameField();$('examDate').value=new Date().toLocaleDateString('en-CA');toggleOther();syncLatePaperSection();syncDutySection();syncUmcSection()
+msg('formMsg','Examination report submitted successfully. Reference: '+escapeHtml(reportId));$('reportForm').reset();$('paperStatus').value='On Time';$('incidentList').innerHTML='';$('umcList').innerHTML='';$('memberName').value='';$('otherMemberName').value='';syncMemberNameField();$('examDate').value=new Date().toLocaleDateString('en-CA');toggleOther();syncLatePaperSection();syncDutySection();syncUmcSection()
 }catch(err){msg('formMsg','Submission failed: '+err.message+'. Please contact the administrator before submitting again if you are unsure whether it was saved.',true)}finally{$('submitReport').disabled=false}};
 syncLatePaperSection();syncDutySection();syncUmcSection();
 function fmtDate(s){return new Date(s+'T00:00:00').toLocaleDateString()}
@@ -493,10 +528,132 @@ function reportTable(rows){
   return `<div class="table-wrap"><table><thead><tr><th class="no-print"><input type="checkbox" id="selectAllReports" title="Select all"></th><th>Date / Semester</th><th>Member</th><th>Block / Slot / Rooms</th><th>Monitoring / Paper</th><th>Flags</th><th>Duty incidents</th><th>UMC details</th><th>Remarks</th><th class="no-print">Actions</th></tr></thead><tbody>${rows.map(r=>`<tr data-id="${escapeHtml(r.id)}"><td class="no-print"><input type="checkbox" class="rowSelect" value="${escapeHtml(r.id)}"></td><td>${fmtDate(r.exam_date)}<br>${escapeHtml(r.semester)}</td><td>${escapeHtml(r.member_name)}</td><td>${escapeHtml(r.block)} / ${escapeHtml(r.slot)}<br>${getReportRoomDisplay(r)}</td><td>${getReportMonitoringDisplay(r)}</td><td>${(r.report_flags||[]).map(f=>`<span class="pill">${escapeHtml(normalizeFlag(f.flag))}</span>`).join(' ')||'—'}</td><td>${(r.duty_incidents||[]).map(formatDutyIncident).join('<hr>')||'—'}</td><td>${(r.umc_incidents||[]).map(u=>`<b>${escapeHtml(u.student_name)}</b> (${escapeHtml(u.student_reg_no)})<br>Invigilator: ${escapeHtml(u.invigilator_name)}<br>Block ${escapeHtml(u.block)}, Room ${escapeHtml(u.room_number)}`).join('<hr>')||'—'}</td><td>${escapeHtml(r.remarks||'—')}</td><td class="no-print"><div class="row-actions"><button type="button" class="secondary small edit-report" data-id="${escapeHtml(r.id)}">Edit</button><button type="button" class="danger small delete-report" data-id="${escapeHtml(r.id)}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 let adminRows=[];
+let publicDateSheetEntries=[];
+function normalizeSheetDate(value){
+  const raw=String(value??'').trim();
+  const m=raw.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  if(!m)return '';
+  return `${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+}
+function parseDateSheetWorkbook(workbook){
+  const ws=workbook.Sheets[workbook.SheetNames[0]];
+  if(!ws)throw new Error('The workbook does not contain a readable first worksheet.');
+  const grid=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+  const entries=[];
+  const panels=[{date:0,time:1,start:2,end:12},{date:12,time:13,start:14,end:26},{date:26,time:27,start:28,end:41},{date:41,time:42,start:43,end:52}];
+  for(let hr=0;hr<grid.length;hr++){
+    const row=grid[hr]||[];
+    for(const panel of panels){
+      if(String(row[panel.date]??'').trim().toLowerCase()!=='date'||String(row[panel.time]??'').trim().toLowerCase()!=='time')continue;
+      const roomHeaders=[];
+      for(let c=panel.start;c<panel.end;c++){
+        const label=String(row[c]??'').trim();
+        if(!label)continue;
+        const room=label.replace(/\s*\([^)]*\)\s*$/,'').trim();
+        let block='Other';
+        if(/^WCR\b/i.test(room))block='WCR';
+        else {const bm=room.match(/^([A-Z])/i);if(bm)block=bm[1].toUpperCase();}
+        roomHeaders.push({col:c,room,block});
+      }
+      let activeDate='';
+      for(let r=hr+1;r<Math.min(grid.length,hr+13);r+=3){
+        const sessionRow=grid[r]||[], courseRow=grid[r+1]||[], facultyRow=grid[r+2]||[];
+        const dateCell=String(sessionRow[panel.date]??'').trim();
+        if(dateCell)activeDate=normalizeSheetDate(dateCell);
+        const time=String(sessionRow[panel.time]??'').trim();
+        if(!activeDate||!time)continue;
+        for(const h of roomHeaders){
+          const invigilators=String(facultyRow[h.col]??'').trim();
+          if(!invigilators)continue;
+          entries.push({exam_date:activeDate,time,block:h.block,room:h.room,course:String(courseRow[h.col]??'').trim(),cohort:String(sessionRow[h.col]??'').trim(),invigilators});
+        }
+      }
+    }
+  }
+  const unique=new Map();
+  for(const e of entries)unique.set([e.exam_date,e.time,e.block,e.room,e.course,e.invigilators].join('|'),e);
+  return [...unique.values()].sort((a,b)=>a.exam_date.localeCompare(b.exam_date)||a.time.localeCompare(b.time)||a.block.localeCompare(b.block)||a.room.localeCompare(b.room));
+}
+function fillFilter(selectId,values,firstLabel){
+  const el=$(selectId),old=el.value;
+  el.innerHTML=`<option value="">${escapeHtml(firstLabel)}</option>`+[...new Set(values.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})).map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+  if([...el.options].some(o=>o.value===old))el.value=old;
+}
+function getDutySession(time){
+  // Known date-sheet timings: 08:30 (Slot 1), 11:45 and 02:30 (Slot 2).
+  // Any other/unrecognized timing is kept separately under Others.
+  const digits=String(time||'').replace(/[^0-9]/g,'');
+  if(digits.startsWith('0830'))return 'Slot 1';
+  if(digits.startsWith('1145')||digits.startsWith('0230')||digits.startsWith('1430'))return 'Slot 2';
+  return 'Others';
+}
+function getPakistanNowParts(){
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+  return Object.fromEntries(parts.filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+}
+function getDefaultPublicSlot(){
+  const now=getPakistanNowParts();
+  const minutes=Number(now.hour)*60+Number(now.minute);
+  // Slot 1 starts in the morning; Slot 2 starts at/after the first Slot 2 timetable time (11:45).
+  return minutes < (11*60+45) ? 'Slot 1' : 'Slot 2';
+}
+function updatePublicRoomFilter(){
+  const selectedBlock=$('publicBlockFilter').value;
+  const matching=publicDateSheetEntries.filter(e=>!selectedBlock||String(e.block||'').trim().toUpperCase()===String(selectedBlock).trim().toUpperCase());
+  fillFilter('publicRoomFilter',matching.map(e=>e.room),'All rooms in selected block');
+}
+function renderPublicDateSheet(){
+  if(!$('publicSheetResults'))return;
+  const date=$('publicDateFilter').value,session=$('publicSessionFilter').value,block=$('publicBlockFilter').value,room=$('publicRoomFilter').value,faculty=$('publicFacultySearch').value.trim().toLowerCase();
+  const rows=publicDateSheetEntries.filter(e=>(!date||e.exam_date===date)&&(!session||getDutySession(e.time)===session)&&(!block||String(e.block||'').trim().toUpperCase()===String(block).trim().toUpperCase())&&(!room||e.room===room)&&(!faculty||e.invigilators.toLowerCase().includes(faculty)));
+  const today=new Date().toISOString().slice(0,10);
+  const dateLabel=date?(date===today?'Today · ':'')+fmtDate(date):'All dates';
+  $('publicSheetSummary').textContent=`${dateLabel} · ${session?session:'Both Slots'} · Showing ${rows.length} room duties`;
+  $('publicSheetResults').innerHTML=rows.length?rows.map(e=>{const dutySession=getDutySession(e.time);return `<article class="duty-card duty-card-selectable" role="button" tabindex="0" aria-label="Select ${escapeHtml(e.room)} in Block ${escapeHtml(e.block)} for ${escapeHtml(fmtDate(e.exam_date))}" data-room="${escapeHtml(e.room)}" data-block="${escapeHtml(e.block)}" data-date="${escapeHtml(e.exam_date)}" data-time="${escapeHtml(e.time)}" data-invigilators="${escapeHtml(e.invigilators)}"><div class="duty-card-head"><div><div class="duty-room">${escapeHtml(e.room)}</div><div class="duty-meta">${escapeHtml(fmtDate(e.exam_date))} · ${escapeHtml(e.time)}</div></div><span class="pill">${dutySession} · Block ${escapeHtml(e.block)}</span></div><div class="duty-faculty">${escapeHtml(e.invigilators).replace(/\s*-\s*(?=(?:Mr|Ms|Dr|Engr)\b)/g,'<br>')}</div>${e.course?`<div class="duty-meta" style="margin-top:9px">${escapeHtml(e.course)}</div>`:''}${e.cohort?`<div class="duty-meta">${escapeHtml(e.cohort)}</div>`:''}</article>`}).join(''):'<div class="notice">No matching invigilation duties were found for this date/session. Select another date or choose another session.</div>';
+}
+async function loadPublicDateSheet(){
+  try{
+    const {data,error}=await sb.from('date_sheet_public').select('file_name,semester,entries,imported_at').eq('id',1).maybeSingle();
+    if(error)throw error;
+    if(!data||!Array.isArray(data.entries)||!data.entries.length){$('publicSheetStatus').textContent='No date sheet has been published yet. Please check again later.';return;}
+    publicDateSheetEntries=data.entries;
+    $('publicSheetStatus').innerHTML=`<b>Published date sheet:</b> ${escapeHtml(data.file_name||'Examination date sheet')} ${data.semester?`· ${escapeHtml(data.semester)}`:''}<br><span class="muted">Last updated: ${escapeHtml(new Date(data.imported_at).toLocaleString())}</span>`;
+    const nowParts=getPakistanNowParts();
+    const today=`${nowParts.year}-${nowParts.month}-${nowParts.day}`;
+    $('publicDateFilter').value=today;
+    fillFilter('publicBlockFilter',publicDateSheetEntries.map(e=>e.block),'All blocks / areas');
+    // Open the public directory on D Block and the slot appropriate to Pakistan local time.
+    const dBlockOption=[...$('publicBlockFilter').options].find(o=>String(o.value).trim().toUpperCase()==='D');
+    if(dBlockOption)$('publicBlockFilter').value=dBlockOption.value;
+    $('publicSessionFilter').value=getDefaultPublicSlot();
+    updatePublicRoomFilter();
+    $('publicSheetSearch').classList.remove('hidden');renderPublicDateSheet();
+  }catch(err){$('publicSheetStatus').innerHTML=`<span class="error">Could not load the public date sheet: ${escapeHtml(err.message)}. The administrator may need to run the date-sheet SQL setup.</span>`;}
+}
+async function importDateSheet(){
+  const file=$('dateSheetFile')?.files?.[0];
+  if(!file)return msg('dateSheetAdminMsg','Please select an Excel date sheet first.',true);
+  if(!/\.(xlsx|xls|xlsm)$/i.test(file.name))return msg('dateSheetAdminMsg','Please upload an Excel workbook (.xlsx, .xls or .xlsm).',true);
+  const btn=$('publishDateSheetBtn');btn.disabled=true;msg('dateSheetAdminMsg','Reading and validating the date sheet…');
+  try{
+    const bytes=await file.arrayBuffer();
+    const workbook=XLSX.read(bytes,{type:'array',cellDates:false});
+    const entries=parseDateSheetWorkbook(workbook);
+    if(!entries.length)throw new Error('No room and invigilator assignments were detected. Please check that the first worksheet follows the date-sheet layout.');
+    const semester=($('dateSheetSemester').value||'').trim();
+    const payload={id:1,file_name:file.name,semester,entries,imported_by:user.id,imported_at:new Date().toISOString()};
+    const {error}=await sb.from('date_sheet_public').upsert(payload,{onConflict:'id'});
+    if(error)throw error;
+    msg('dateSheetAdminMsg',`Published successfully: ${entries.length} room duties imported. The public directory is now updated.`);
+    $('dateSheetFile').value='';await loadPublicDateSheet();
+  }catch(err){msg('dateSheetAdminMsg','Import failed: '+escapeHtml(err.message),true);}
+  finally{btn.disabled=false;}
+}
+
 async function loadAdmin(){const el=$('adminContent');el.textContent='Loading…';const {data,error}=await fetchReports(false);if(error){el.innerHTML=`<div class="notice error">${escapeHtml(error.message)}</div>`;return}adminRows=data||[];
 const dates=[...new Set(adminRows.map(r=>r.exam_date).filter(Boolean))].sort(),semesters=[...new Set(adminRows.map(r=>r.semester).filter(Boolean))].sort();
 const departments=[...new Set(adminRows.flatMap(r=>(r.duty_incidents||[]).map(i=>(i.department||'').trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
-el.innerHTML=`<h3>Report filters</h3><div class="grid no-print">
+el.innerHTML=`<div class="subpanel no-print" style="margin-bottom:18px"><h3>Publish Examination Date Sheet</h3><p class="muted">Upload the Excel date sheet. Room-wise invigilator assignments will become visible on the public page before login.</p><div class="grid"><div class="field"><label for="dateSheetFile">Date sheet Excel file</label><input id="dateSheetFile" type="file" accept=".xlsx,.xls,.xlsm"></div><div class="field"><label for="dateSheetSemester">Semester / examination label (optional)</label><input id="dateSheetSemester" placeholder="e.g. FALL 2026"></div></div><div class="actions"><button type="button" id="publishDateSheetBtn">Import and Publish Date Sheet</button><button type="button" class="secondary" id="refreshPublicDateSheetBtn">Refresh Public View</button></div><div id="dateSheetAdminMsg"></div></div><h3>Report filters</h3><div class="grid no-print">
 <div class="field"><label>Examination date</label><select id="filterDate"><option value="">All dates</option>${dates.map(x=>`<option>${x}</option>`).join('')}</select></div>
 <div class="field"><label>From date</label><input id="filterFrom" type="date"></div>
 <div class="field"><label>To date</label><input id="filterTo" type="date"></div>
@@ -524,7 +681,7 @@ el.innerHTML=`<h3>Report filters</h3><div class="grid no-print">
 </div>`;
 ['filterDate','filterFrom','filterTo','filterDepartment','filterSemester','filterBlock','filterSlot','sortReports'].forEach(id=>$(id).onchange=renderAdminFiltered);
 $('resetFilters').onclick=()=>{['filterDate','filterFrom','filterTo','filterDepartment','filterSemester','filterBlock','filterSlot'].forEach(id=>$(id).value='');$('sortReports').value='date_desc';renderAdminFiltered()};
-$('refreshAdmin').onclick=loadAdmin;$('csvBtn').onclick=()=>exportCsv(adminRows);$('xlsxBtn').onclick=()=>exportXlsx(adminRows);$('pdfViewBtn').onclick=()=>openPdfView(adminRows,'All Records');$('pdfViewFilteredBtn').onclick=()=>openPdfView(getFilteredAdminRows(),'Filtered Records');$('pdfBtn').onclick=()=>downloadPdfReport(adminRows,'All Records');$('pdfFilteredBtn').onclick=()=>downloadPdfReport(getFilteredAdminRows(),'Filtered Records');if($('pdfPreviewDownloadBtn'))$('pdfPreviewDownloadBtn').onclick=()=>downloadPdfReport(currentPdfRows,currentPdfScope);if($('pdfPreviewPrintBtn'))$('pdfPreviewPrintBtn').onclick=()=>printCurrentPdf();if($('pdfPreviewCloseBtn'))$('pdfPreviewCloseBtn').onclick=()=>$('pdfPreviewPanel').classList.add('hidden');$('printBtn').onclick=()=>window.print();$('checkRooms').onclick=checkMissingRooms;$('deleteSelectedBtn').onclick=()=>deleteReportsByIds(getSelectedReportIds(),`${getSelectedReportIds().length} selected report(s)`);$('deleteAllBtn').onclick=()=>deleteReportsByIds(adminRows.map(r=>String(r.id)),`ALL ${adminRows.length} report(s) in the database`);renderAdminFiltered()}
+$('publishDateSheetBtn').onclick=importDateSheet;$('refreshPublicDateSheetBtn').onclick=loadPublicDateSheet;$('refreshAdmin').onclick=loadAdmin;$('csvBtn').onclick=()=>exportCsv(adminRows);$('xlsxBtn').onclick=()=>exportXlsx(adminRows);$('pdfViewBtn').onclick=()=>openPdfView(adminRows,'All Records');$('pdfViewFilteredBtn').onclick=()=>openPdfView(getFilteredAdminRows(),'Filtered Records');$('pdfBtn').onclick=()=>downloadPdfReport(adminRows,'All Records');$('pdfFilteredBtn').onclick=()=>downloadPdfReport(getFilteredAdminRows(),'Filtered Records');if($('pdfPreviewDownloadBtn'))$('pdfPreviewDownloadBtn').onclick=()=>downloadPdfReport(currentPdfRows,currentPdfScope);if($('pdfPreviewPrintBtn'))$('pdfPreviewPrintBtn').onclick=()=>printCurrentPdf();if($('pdfPreviewCloseBtn'))$('pdfPreviewCloseBtn').onclick=()=>$('pdfPreviewPanel').classList.add('hidden');$('printBtn').onclick=()=>window.print();$('checkRooms').onclick=checkMissingRooms;$('deleteSelectedBtn').onclick=()=>deleteReportsByIds(getSelectedReportIds(),`${getSelectedReportIds().length} selected report(s)`);$('deleteAllBtn').onclick=()=>deleteReportsByIds(adminRows.map(r=>String(r.id)),`ALL ${adminRows.length} report(s) in the database`);renderAdminFiltered()}
 function getFilteredAdminRows(){const dept=$('filterDepartment').value;const rows=adminRows.filter(r=>(!$('filterDate').value||r.exam_date===$('filterDate').value)&&(!$('filterFrom').value||r.exam_date>=$('filterFrom').value)&&(!$('filterTo').value||r.exam_date<=$('filterTo').value)&&(!dept||(r.duty_incidents||[]).some(i=>(i.department||'').trim()===dept))&&(!$('filterSemester').value||r.semester===$('filterSemester').value)&&(!$('filterBlock').value||r.block===$('filterBlock').value)&&(!$('filterSlot').value||r.slot===$('filterSlot').value));const mode=$('sortReports').value;const firstDept=r=>(r.duty_incidents||[]).map(i=>(i.department||'').trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b))[0]||'';const cmp=(a,b)=>String(a??'').localeCompare(String(b??''),undefined,{numeric:true,sensitivity:'base'});rows.sort((a,b)=>{switch(mode){case'date_asc':return cmp(a.exam_date,b.exam_date)||cmp(a.created_at,b.created_at);case'department_asc':return cmp(firstDept(a),firstDept(b))||cmp(a.exam_date,b.exam_date);case'department_desc':return cmp(firstDept(b),firstDept(a))||cmp(a.exam_date,b.exam_date);case'semester_asc':return cmp(a.semester,b.semester)||cmp(a.exam_date,b.exam_date);case'block_asc':return cmp(a.block,b.block)||cmp(a.exam_date,b.exam_date);case'slot_asc':return cmp(a.slot,b.slot)||cmp(a.exam_date,b.exam_date);case'member_asc':return cmp(a.member_name,b.member_name)||cmp(a.exam_date,b.exam_date);default:return cmp(b.exam_date,a.exam_date)||cmp(b.created_at,a.created_at)}});return rows}
 function formatDeptBreakdown(map){const entries=[...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));if(!entries.length)return '<div class="dept-breakdown muted">No department cases</div>';return `<div class="dept-breakdown">${entries.map(([dept,cnt])=>`${escapeHtml(dept)}: <b>${cnt}</b>`).join('<br>')}</div>`}
 function renderAdminFiltered(){const rows=getFilteredAdminRows();
