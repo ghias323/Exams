@@ -54,8 +54,8 @@ button.small{padding:6px 10px;font-size:12px}
 .date-sheet-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
 .date-sheet-toolbar .field label{color:#334155}.date-sheet-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .duty-card{border:1px solid #dbe4ef;border-radius:12px;padding:14px;background:#fff;box-shadow:0 2px 8px #0f172a08}
-.duty-card-selectable{cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}.duty-card-selectable:hover,.duty-card-selectable:focus{border-color:#2563eb;box-shadow:0 5px 18px #2563eb20;outline:2px solid #93c5fd;outline-offset:2px;transform:translateY(-1px)}.duty-card-selectable:after{content:"Select this room for reporting";display:block;margin-top:10px;font-size:11px;font-weight:650;color:#2563eb}
-.duty-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:9px}.duty-room{font-size:17px;font-weight:750;color:#16365c}.duty-faculty{font-weight:650;color:#172033;line-height:1.5}.duty-meta{font-size:12px;color:#64748b}.duty-card .pill{margin:3px 3px 0 0}
+.duty-card-selectable{cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:border-color .15s,box-shadow .15s,transform .15s}.duty-card-selectable:hover,.duty-card-selectable:focus{border-color:#2563eb;box-shadow:0 5px 18px #2563eb20;outline:2px solid #93c5fd;outline-offset:2px;transform:translateY(-1px)}.duty-card-selectable:after{content:"Desktop: click · Mobile: long-press";display:block;margin-top:10px;font-size:11px;font-weight:650;color:#2563eb}
+.room-longpress-hint{margin:12px 0 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}.duty-card-selectable.duty-selected{border-color:#2563eb;box-shadow:0 0 0 2px #bfdbfe}.duty-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:9px}.duty-room{font-size:17px;font-weight:750;color:#16365c}.duty-faculty{font-weight:650;color:#172033;line-height:1.5}.duty-meta{font-size:12px;color:#64748b}.duty-card .pill{margin:3px 3px 0 0}
 @media(max-width:760px){.date-sheet-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.date-sheet-results{grid-template-columns:1fr}}
 @media(max-width:460px){.date-sheet-toolbar{grid-template-columns:1fr}}
 </style></head>
@@ -84,6 +84,7 @@ button.small{padding:6px 10px;font-size:12px}
       <div class="field"><label for="publicRoomFilter">Room</label><select id="publicRoomFilter"><option value="">All rooms</option></select></div>
       <div class="field"><label for="publicFacultySearch">Invigilator name</label><input id="publicFacultySearch" type="search" placeholder="Search faculty name"></div>
     </div>
+    <div class="notice room-longpress-hint" role="note"><strong>Mobile tip:</strong> Long-press any room number for about half a second to automatically load its examination date, block, slot, room number and originally assigned invigilator into the reporting form. On desktop, simply click a room.</div>
     <div id="publicSheetSummary" class="muted"></div>
     <div id="publicSheetResults" class="date-sheet-results" style="margin-top:12px"></div>
   </div>
@@ -118,7 +119,7 @@ button.small{padding:6px 10px;font-size:12px}
 <div class="field hidden" id="otherBlockWrap"><label>Specify block *</label><input id="otherBlock"></div>
 <div class="field"><label>Examination Slot <span class="required">*</span></label><select id="slot" required><option value="">Select slot</option><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="Other">Other</option></select></div>
 <div class="field hidden" id="otherSlotWrap"><label>Specify slot *</label><input id="otherSlot"></div>
-<div class="field"><label>Selected Room / Room Identifier</label><input id="selectedRoom" readonly placeholder="Choose a room from the Invigilation Duty Directory above"></div>
+<input id="selectedRoom" type="hidden">
 <div class="field"><label>Paper Starting Status <span class="required">*</span></label><select id="paperStatus" required><option value="">Select status</option><option selected>On Time</option><option>Late</option><option>Not Started</option><option>Not Verified</option></select></div>
 </div>
 <div id="latePaperSection" class="subpanel hidden">
@@ -302,7 +303,7 @@ $('block').onchange=toggleOther;$('slot').onchange=toggleOther;$('paperStatus').
 document.querySelectorAll('input[name="flag"]').forEach(x=>x.addEventListener('change',()=>{syncDutySection();syncUmcSection()}));
 $('addIncident').onclick=()=>addIncident();
 $('addUmc').onclick=()=>addUmc();
-$('clearForm').onclick=()=>{ $('reportForm').reset();$('paperStatus').value='On Time';$('incidentList').innerHTML='';$('umcList').innerHTML='';$('formMsg').innerHTML='';toggleOther();syncLatePaperSection();syncDutySection();syncUmcSection()};
+$('clearForm').onclick=()=>{ $('reportForm').reset();$('paperStatus').value='On Time';$('incidentList').innerHTML='';$('umcList').innerHTML='';$('formMsg').innerHTML='';selectedPublicDuty=null;$('selectedRoom').value='';toggleOther();syncLatePaperSection();syncDutySection();syncUmcSection()};
 function setTab(which){['formPanel','adminPanel'].forEach(x=>$(x).classList.add('hidden'));['formTab','adminTab'].forEach(x=>$(x).classList.remove('active'));$(which+'Panel').classList.remove('hidden');$(which+'Tab').classList.add('active');if(which==='admin')loadAdmin()}
 $('formTab').onclick=()=>setTab('form');$('adminTab').onclick=()=>setTab('admin');
 $('adminLoginBtn').onclick=()=>{$('auth').classList.remove('hidden');$('email').focus()};
@@ -381,8 +382,45 @@ async function initializeApp(){
 }
 initializeApp();
 ['publicDateFilter','publicSessionFilter','publicRoomFilter'].forEach(id=>$(id).addEventListener('change',renderPublicDateSheet));$('publicBlockFilter').addEventListener('change',()=>{updatePublicRoomFilter();renderPublicDateSheet()});$('publicFacultySearch').addEventListener('input',renderPublicDateSheet);
-function selectPublicDutyRoom(card){const room=card.dataset.room||'',block=card.dataset.block||'',date=card.dataset.date||'',time=card.dataset.time||'',invigilators=card.dataset.invigilators||'';selectedPublicDuty={room,block,date,time,invigilators};if(date)$('examDate').value=date;const blockSelect=$('block');const blockOption=[...blockSelect.options].find(o=>o.value.trim().toUpperCase()===block.trim().toUpperCase());if(blockOption){blockSelect.value=blockOption.value;blockSelect.dispatchEvent(new Event('change',{bubbles:true}));}else if(block){blockSelect.value='Other';blockSelect.dispatchEvent(new Event('change',{bubbles:true}));$('otherBlock').value=block;}const mins=(String(time).match(/(\d{1,2}):(\d{2})/)||[]);if(mins.length){const total=Number(mins[1])*60+Number(mins[2]);$('slot').value=total<(11*60+45)?'1':'2';$('slot').dispatchEvent(new Event('change',{bubbles:true}));}$('selectedRoom').value=room;const existingIncident=document.querySelector('#incidentList .incident');if(existingIncident){existingIncident.querySelector('.invigilator').value=invigilators;existingIncident.querySelector('.room').value=room;}document.getElementById('reportForm').scrollIntoView({behavior:'smooth',block:'start'});$('selectedRoom').focus({preventScroll:true});}
-$('publicSheetResults').addEventListener('click',ev=>{const card=ev.target.closest('.duty-card-selectable');if(card)selectPublicDutyRoom(card)});$('publicSheetResults').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){const card=ev.target.closest('.duty-card-selectable');if(card){ev.preventDefault();selectPublicDutyRoom(card)}}});
+function selectPublicDutyRoom(card){
+  const room=card.dataset.room||'',block=card.dataset.block||'',date=card.dataset.date||'',time=card.dataset.time||'',invigilators=card.dataset.invigilators||'';
+  selectedPublicDuty={room,block,date,time,invigilators};
+  if(date)$('examDate').value=date;
+  const blockSelect=$('block');
+  const blockOption=[...blockSelect.options].find(o=>o.value.trim().toUpperCase()===block.trim().toUpperCase());
+  if(blockOption){blockSelect.value=blockOption.value;blockSelect.dispatchEvent(new Event('change',{bubbles:true}));}
+  else if(block){blockSelect.value='Other';blockSelect.dispatchEvent(new Event('change',{bubbles:true}));$('otherBlock').value=block;}
+  const session=getDutySession(time);
+  const slotValue=session==='Slot 1'?'1':session==='Slot 2'?'2':'';
+  if(slotValue){$('slot').value=slotValue;$('slot').dispatchEvent(new Event('change',{bubbles:true}));}
+  $('selectedRoom').value=room;
+  // Load directory details into the existing duty-incident fields only.
+  // Do not add duplicate room-summary or assigned-invigilator fields.
+  document.querySelectorAll('#incidentList .incident').forEach(existingIncident=>{
+    existingIncident.querySelector('.invigilator').value=invigilators;
+    existingIncident.querySelector('.room').value=room;
+  });
+  card.classList.add('duty-selected');
+  document.getElementById('reportForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// Desktop selection is handled by the capture-phase click handler below.$('publicSheetResults').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){const card=ev.target.closest('.duty-card-selectable');if(card){ev.preventDefault();selectPublicDutyRoom(card)}}});
+// Mobile: select a duty only after a deliberate long-press. Desktop retains normal click.
+let roomLongPressTimer=null,roomLongPressTriggered=false,roomLongPressCard=null;
+const roomResults=$('publicSheetResults');
+roomResults.addEventListener('pointerdown',ev=>{
+  if(ev.pointerType==='mouse')return;
+  const card=ev.target.closest('.duty-card-selectable');if(!card)return;
+  roomLongPressCard=card;roomLongPressTriggered=false;
+  roomLongPressTimer=setTimeout(()=>{roomLongPressTriggered=true;selectPublicDutyRoom(card);},550);
+});
+['pointerup','pointercancel','pointerleave'].forEach(type=>roomResults.addEventListener(type,()=>{if(roomLongPressTimer){clearTimeout(roomLongPressTimer);roomLongPressTimer=null;}}));
+roomResults.addEventListener('click',ev=>{
+  const card=ev.target.closest('.duty-card-selectable');if(!card)return;
+  if(ev.pointerType!=='mouse'&&roomLongPressTriggered){ev.preventDefault();ev.stopImmediatePropagation();roomLongPressTriggered=false;return;}
+  if(ev.pointerType==='mouse')selectPublicDutyRoom(card);
+},true);
+
 
 $('signIn').onclick=async()=>{
   const email=$('email').value.trim(),password=$('password').value;
