@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Daily Examination Monitoring</title>
+<title>Daily Examination Monitoring - COMSATS University Islamabad</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <style>
 :root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f4f6fa;line-height:1.45}
-*{box-sizing:border-box}body{margin:0}.top{background:#142746;color:white;padding:20px max(20px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
+*{box-sizing:border-box}body{margin:0}
+.top{background:#142746;color:white;padding:16px max(20px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
+.header-brand{display:flex;align-items:center;gap:14px}
+.logo-img{height:48px;width:auto;object-fit:contain;background:transparent}
 main{max-width:1120px;margin:26px auto;padding:0 18px}.card{background:white;border:1px solid #e1e6ef;border-radius:14px;padding:22px;margin-bottom:18px;box-shadow:0 3px 14px #1720330a}
 h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 16px}h3{font-size:15px;margin:0 0 12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px}label{font-weight:650;font-size:13px}input,select,textarea{font:inherit;padding:11px 12px;border:1px solid #cbd3df;border-radius:8px;background:white;min-width:0}textarea{min-height:76px;resize:vertical}.required{color:#b42318}
@@ -31,11 +34,34 @@ button.small{padding:6px 10px;font-size:12px}
 .pdf-preview-actions{display:flex;flex-wrap:wrap;gap:8px}
 .pdf-preview-frame{width:100%;height:680px;border:0;display:block;background:#eef2f6}
 
-@media print{.top,.tabs,.actions,.no-print,#setup,#auth{display:none!important}body{background:white}main{max-width:none;margin:0;padding:0}.card{border:0;box-shadow:none;padding:0}table{font-size:10px}th,td{padding:5px}}
+/* Print Styling with Logo support */
+@media print{
+  .top{display:flex!important;background:white!important;color:#142746!important;padding:10px 0!important;border-bottom:2px solid #142746}
+  .logo-img{filter:none!important;height:55px!important}
+  .top h1{color:#142746!important;font-size:20px!important}
+  .top .muted{color:#555!important}
+  #sessionArea,.tabs,.actions,.no-print,#setup,#auth{display:none!important}
+  body{background:white}
+  main{max-width:none;margin:0;padding:0}
+  .card{border:0;box-shadow:none;padding:0}
+  table{font-size:10px}
+  th,td{padding:5px}
+}
 @media(max-width:680px){.grid,.stats{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.card{padding:16px}}
 </style></head>
 <body>
-<header class="top"><div><h1>Daily Examination Monitoring</h1><div class="muted" style="color:#d5dfed">Committee reporting portal</div></div><div id="sessionArea"><button type="button" class="secondary" id="adminLoginBtn">Super Admin Sign in</button></div></header>
+<header class="top">
+  <div class="header-brand">
+    <img src="10140070963494741919.png" alt="COMSATS University Islamabad Logo" class="logo-img">
+    <div>
+      <h1>Daily Examination Monitoring</h1>
+      <div class="muted" style="color:#d5dfed">COMSATS University Islamabad — Committee Reporting Portal</div>
+    </div>
+  </div>
+  <div id="sessionArea">
+    <button type="button" class="secondary" id="adminLoginBtn">Super Admin Sign in</button>
+  </div>
+</header>
 <main>
 <section id="auth" class="card hidden">
 <h2>Super Admin Sign in</h2>
@@ -50,7 +76,13 @@ button.small{padding:6px 10px;font-size:12px}
 <div class="tabs"><button id="formTab" class="active">Submission form</button><button id="adminTab" class="hidden">Super Admin Dashboard</button></div>
 <div id="formPanel">
 <form id="reportForm" class="card">
-<h2>Daily Examination Monitoring Report</h2>
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:14px">
+  <img src="10140070963494741919.png" alt="COMSATS Logo" style="height:44px;width:auto">
+  <div>
+    <h2 style="margin:0;font-size:18px">Daily Examination Monitoring Report</h2>
+    <p class="muted" style="margin:2px 0 0">COMSATS University Islamabad</p>
+  </div>
+</div>
 <p class="muted">No account or sign-in is required. Complete one report for each room / slot monitored.</p>
 <div class="grid">
 <div class="field"><label>Committee Member Name <span class="required">*</span></label><input id="memberName" required placeholder="Enter your full name"></div>
@@ -398,7 +430,6 @@ el.innerHTML=`<h3>Report filters</h3><div class="grid no-print">
   <div class="pdf-preview-bar">
     <div><strong id="pdfPreviewTitle">PDF Report Preview</strong> <span id="pdfPreviewMeta" class="muted" style="color:#cbd5e1;margin-left:8px"></span></div>
     <div class="pdf-preview-actions">
-      <a id="pdfOpenTabLink" class="secondary small" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none;border-radius:8px;padding:6px 10px;font-weight:650">Open PDF in Tab</a>
       <button type="button" class="small" id="pdfPreviewDownloadBtn">Download PDF</button>
       <button type="button" class="secondary small" id="pdfPreviewPrintBtn">Print</button>
       <button type="button" class="secondary small" id="pdfPreviewCloseBtn">Close PDF View</button>
@@ -691,19 +722,19 @@ async function exportXlsx(rows){
   }
   const m=buildReportMetrics(rows);
   const wb=new ExcelJS.Workbook();
-  wb.creator='Daily Examination Monitoring Portal';
+  wb.creator='COMSATS University Islamabad Examination Monitoring Portal';
   wb.created=new Date();
 
   const sumWs=wb.addWorksheet('Executive Summary',{views:[{showGridLines:true}]});
   sumWs.mergeCells('A1:E1');
-  sumWs.getCell('A1').value='DAILY EXAMINATION MONITORING — COMPLETE ALL-RECORDS REPORT';
-  sumWs.getCell('A1').font={name:'Calibri',size:16,bold:true,color:{argb:'FFFFFFFF'}};
+  sumWs.getCell('A1').value='COMSATS UNIVERSITY ISLAMABAD — DAILY EXAMINATION MONITORING REPORT';
+  sumWs.getCell('A1').font={name:'Calibri',size:14,bold:true,color:{argb:'FFFFFFFF'}};
   sumWs.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2342'}};
   sumWs.getCell('A1').alignment={vertical:'middle',horizontal:'left',indent:1};
   sumWs.getRow(1).height=36;
 
   sumWs.mergeCells('A2:E2');
-  sumWs.getCell('A2').value=`Generated: ${new Date().toLocaleString()}   |   Scope: ALL Records (${rows.length})`;
+  sumWs.getCell('A2').value=`Generated: ${new Date().toLocaleString()}   |   Scope: ALL Records (${rows.length})   |   COMSATS University Islamabad`;
   sumWs.getCell('A2').font={name:'Calibri',size:10.5,italic:true,color:{argb:'FF1E3A66'}};
   sumWs.getCell('A2').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE9EEF7'}};
   sumWs.getRow(2).height=22;
@@ -755,8 +786,8 @@ async function exportXlsx(rows){
 
   const repWs=wb.addWorksheet('All Monitoring Records',{views:[{state:'frozen',ySplit:3}]});
   repWs.mergeCells('A1:K1');
-  repWs.getCell('A1').value='COMPLETE EXAMINATION MONITORING RECORDS (ALL RECORDS)';
-  repWs.getCell('A1').font={name:'Calibri',size:14,bold:true,color:{argb:'FFFFFFFF'}};
+  repWs.getCell('A1').value='COMSATS UNIVERSITY ISLAMABAD — EXAMINATION MONITORING RECORDS';
+  repWs.getCell('A1').font={name:'Calibri',size:13,bold:true,color:{argb:'FFFFFFFF'}};
   repWs.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0F2342'}};
   repWs.getRow(1).height=32;
 
@@ -921,11 +952,15 @@ async function generateRealPdfBlob(rows, scopeLabel='All Records'){
 
   const drawHeader = (page, pageNum, totalPages) => {
     page.drawRectangle({ x: margin, y: pageH - 72, width: pageW - margin*2, height: 48, color: navy });
-    page.drawText(sanitizePdfText('Daily Examination Monitoring - Official PDF Report'), {
-      x: margin + 14, y: pageH - 46, size: 14, font: fontBold, color: white
+    // Text title featuring COMSATS
+    page.drawText(sanitizePdfText('COMSATS UNIVERSITY ISLAMABAD'), {
+      x: margin + 14, y: pageH - 42, size: 12, font: fontBold, color: rgb(0.85, 0.92, 1)
+    });
+    page.drawText(sanitizePdfText('Daily Examination Monitoring Committee - Official Report'), {
+      x: margin + 14, y: pageH - 56, size: 11, font: fontBold, color: white
     });
     page.drawText(sanitizePdfText(`Scope: ${scopeLabel} (${rows.length} records)   |   Generated: ${new Date().toLocaleString()}`), {
-      x: margin + 14, y: pageH - 63, size: 8.5, font: fontRegular, color: rgb(0.84, 0.90, 0.98)
+      x: margin + 14, y: pageH - 68, size: 7.5, font: fontRegular, color: rgb(0.74, 0.82, 0.95)
     });
 
     // KPI strip on page 1
@@ -960,7 +995,7 @@ async function generateRealPdfBlob(rows, scopeLabel='All Records'){
         { title: 'Total Cases', w: 192.89 }
       ];
       let dy = pageH - 126;
-      page.drawText(sanitizePdfText('Department-wise Case Breakdown (Based on Invigilator Department)'), {
+      page.drawText(sanitizePdfText('Department-wise Case Breakdown (COMSATS University Islamabad)'), {
         x: margin, y: dy, size: 9, font: fontBold, color: navy
       });
       dy -= 14;
@@ -1003,7 +1038,7 @@ async function generateRealPdfBlob(rows, scopeLabel='All Records'){
 
     // Footer
     page.drawLine({ start: { x: margin, y: 24 }, end: { x: pageW - margin, y: 24 }, thickness: 0.6, color: borderCol });
-    page.drawText(sanitizePdfText(`Official Examination Monitoring Archive - ${scopeLabel}`), { x: margin, y: 12, size: 7.5, font: fontRegular, color: slate });
+    page.drawText(sanitizePdfText(`COMSATS University Islamabad — Examination Monitoring Archive`), { x: margin, y: 12, size: 7.5, font: fontRegular, color: slate });
     page.drawText(sanitizePdfText(`Page ${pageNum} of ${totalPages}`), { x: pageW - margin - 65, y: 12, size: 7.5, font: fontBold, color: slate });
 
     return tableTop - 20;
@@ -1014,7 +1049,7 @@ async function generateRealPdfBlob(rows, scopeLabel='All Records'){
     const dutyLines = (r.duty_incidents||[]).length
       ? (r.duty_incidents||[]).flatMap((inc, idx) => {
           const base = formatDutyText(inc);
-          return wrapPdfLines((idx?'- ':'') + base, 42);
+          return wrapPdfLines((idx?'- ':'' ) + base, 42);
         })
       : ['-'];
     const umcLines = (r.umc_incidents||[]).length
@@ -1083,11 +1118,14 @@ async function generateRealPdfBlob(rows, scopeLabel='All Records'){
   if(deptMatrix.length){
     const dPage = doc.addPage([pageW, pageH]);
     dPage.drawRectangle({ x: margin, y: pageH - 72, width: pageW - margin*2, height: 48, color: navy });
-    dPage.drawText(sanitizePdfText('Department-wise Invigilator Case Breakdown'), {
-      x: margin + 14, y: pageH - 46, size: 14, font: fontBold, color: white
+    dPage.drawText(sanitizePdfText('COMSATS UNIVERSITY ISLAMABAD'), {
+      x: margin + 14, y: pageH - 42, size: 12, font: fontBold, color: rgb(0.85, 0.92, 1)
+    });
+    dPage.drawText(sanitizePdfText('Department-wise Invigilator Case Breakdown Report'), {
+      x: margin + 14, y: pageH - 56, size: 11, font: fontBold, color: white
     });
     dPage.drawText(sanitizePdfText(`Scope: ${scopeLabel}   |   Individual counts by Invigilator Department (Absent, Swapped, Replaced, UMC)`), {
-      x: margin + 14, y: pageH - 63, size: 8.5, font: fontRegular, color: rgb(0.84, 0.90, 0.98)
+      x: margin + 14, y: pageH - 68, size: 7.5, font: fontRegular, color: rgb(0.74, 0.82, 0.95)
     });
     const dCols = [
       { title: '#', w: 34 },
@@ -1134,7 +1172,7 @@ async function generateRealPdfBlob(rows, scopeLabel='All Records'){
       cx += dc.w;
     });
     dPage.drawLine({ start: { x: margin, y: 24 }, end: { x: pageW - margin, y: 24 }, thickness: 0.6, color: borderCol });
-    dPage.drawText(sanitizePdfText(`Official Examination Monitoring Archive - ${scopeLabel}`), { x: margin, y: 12, size: 7.5, font: fontRegular, color: slate });
+    dPage.drawText(sanitizePdfText(`COMSATS University Islamabad — Examination Monitoring Archive`), { x: margin, y: 12, size: 7.5, font: fontRegular, color: slate });
     dPage.drawText(sanitizePdfText(`Appendix (Department Cases)`), { x: pageW - margin - 120, y: 12, size: 7.5, font: fontBold, color: slate });
   }
 
@@ -1145,7 +1183,7 @@ async function generateRealPdfBlob(rows, scopeLabel='All Records'){
 function makePdfFilename(scopeLabel){
   const slug = String(scopeLabel||'report').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const stamp = new Date().toISOString().slice(0,10);
-  return `examination-monitoring-${slug}-${stamp}.pdf`;
+  return `comsats-exam-monitoring-${slug}-${stamp}.pdf`;
 }
 
 async function openPdfView(rows, scopeLabel='All Records'){
@@ -1155,7 +1193,7 @@ async function openPdfView(rows, scopeLabel='All Records'){
   currentPdfFilename = makePdfFilename(scopeLabel);
   const panel = $('pdfPreviewPanel');
   const host = $('pdfViewerHost');
-  const openLink = $('pdfOpenTabLink');
+
   if(!panel || !host) return;
   $('pdfPreviewTitle').textContent = `PDF View - ${scopeLabel}`;
   $('pdfPreviewMeta').textContent = `Generating PDF (${safeRows.length} record(s))...`;
@@ -1166,8 +1204,7 @@ async function openPdfView(rows, scopeLabel='All Records'){
     const blob = await generateRealPdfBlob(safeRows, scopeLabel);
     if(currentPdfBlobUrl) URL.revokeObjectURL(currentPdfBlobUrl);
     currentPdfBlobUrl = URL.createObjectURL(blob);
-    if(openLink){ openLink.href = currentPdfBlobUrl; openLink.download = currentPdfFilename; }
-    host.innerHTML = `<object data="${currentPdfBlobUrl}" type="application/pdf" class="pdf-preview-frame"><iframe src="${currentPdfBlobUrl}" class="pdf-preview-frame" title="PDF Report Preview"></iframe></object>`;
+    host.innerHTML = `<iframe id="pdfPreviewFrame" src="${currentPdfBlobUrl}#view=FitH" class="pdf-preview-frame" title="PDF Report Preview"></iframe>`;
     $('pdfPreviewMeta').textContent = `${safeRows.length} record(s) - ${currentPdfFilename}`;
   }catch(err){
     $('pdfPreviewMeta').textContent = 'PDF generation error';
@@ -1194,12 +1231,13 @@ async function downloadPdfReport(rows, scopeLabel='All Records'){
 }
 
 function printCurrentPdf(){
-  if(currentPdfBlobUrl){
-    const w=window.open(currentPdfBlobUrl,'_blank','noopener,noreferrer');
-    if(w){
-      setTimeout(()=>{try{w.print();}catch(_){}},600);
+  const frame = $('pdfPreviewFrame');
+  if(frame && frame.contentWindow){
+    try{
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
       return;
-    }
+    }catch(_){}
   }
   window.print();
 }
@@ -1260,4 +1298,4 @@ wirePdfPreviewBar();
   </div>
 </div>
 
-</script></body></html>
+</body></html>
