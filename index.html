@@ -472,9 +472,25 @@ async function fetchReports(own){
     error:null
   };
 }
+function getReportRoomDisplay(r){
+  const clean=v=>String(v??'').trim();
+  const mainRoom=clean(r.room_number);
+  const validMainRoom=mainRoom && !/^(not recorded|not collected|—|-)$/i.test(mainRoom) ? mainRoom : '';
+  const dutyRooms=[...new Set((r.duty_incidents||[]).map(i=>clean(i.room_number)).filter(v=>v && !/^(not recorded|—|-)$/i.test(v)))];
+  const parts=[];
+  if(validMainRoom)parts.push(`Room: ${escapeHtml(validMainRoom)}`);
+  if(dutyRooms.length)parts.push(`Duty rooms: ${dutyRooms.map(escapeHtml).join(', ')}`);
+  return parts.join('<br>')||'—';
+}
+function getReportMonitoringDisplay(r){
+  const value=String(r.monitoring_confirmation??'').trim();
+  const valid=value && !/^(not collected|not recorded|—|-)$/i.test(value);
+  const paper=String(r.paper_starting_status??'').trim();
+  return `${valid?`Monitoring: ${escapeHtml(value)}<br>`:''}${escapeHtml(paper||'—')}`;
+}
 function reportTable(rows){
   if(!rows.length)return '<p class="muted">No reports found.</p>';
-  return `<div class="table-wrap"><table><thead><tr><th class="no-print"><input type="checkbox" id="selectAllReports" title="Select all"></th><th>Date / Semester</th><th>Member</th><th>Block / Slot / Room</th><th>Monitoring / Paper</th><th>Flags</th><th>Duty incidents</th><th>UMC details</th><th>Remarks</th><th class="no-print">Actions</th></tr></thead><tbody>${rows.map(r=>`<tr data-id="${escapeHtml(r.id)}"><td class="no-print"><input type="checkbox" class="rowSelect" value="${escapeHtml(r.id)}"></td><td>${fmtDate(r.exam_date)}<br>${escapeHtml(r.semester)}</td><td>${escapeHtml(r.member_name)}</td><td>${escapeHtml(r.block)} / ${escapeHtml(r.slot)}<br>${escapeHtml(r.room_number||'—')}<br>Duty rooms: ${(r.duty_incidents||[]).map(i=>escapeHtml(i.room_number)).join(', ')||'—'}</td><td>${escapeHtml(r.monitoring_confirmation)}<br>${escapeHtml(r.paper_starting_status)}</td><td>${(r.report_flags||[]).map(f=>`<span class="pill">${escapeHtml(normalizeFlag(f.flag))}</span>`).join(' ')||'—'}</td><td>${(r.duty_incidents||[]).map(formatDutyIncident).join('<hr>')||'—'}</td><td>${(r.umc_incidents||[]).map(u=>`<b>${escapeHtml(u.student_name)}</b> (${escapeHtml(u.student_reg_no)})<br>Invigilator: ${escapeHtml(u.invigilator_name)}<br>Block ${escapeHtml(u.block)}, Room ${escapeHtml(u.room_number)}`).join('<hr>')||'—'}</td><td>${escapeHtml(r.remarks||'—')}</td><td class="no-print"><div class="row-actions"><button type="button" class="secondary small edit-report" data-id="${escapeHtml(r.id)}">Edit</button><button type="button" class="danger small delete-report" data-id="${escapeHtml(r.id)}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-wrap"><table><thead><tr><th class="no-print"><input type="checkbox" id="selectAllReports" title="Select all"></th><th>Date / Semester</th><th>Member</th><th>Block / Slot / Rooms</th><th>Monitoring / Paper</th><th>Flags</th><th>Duty incidents</th><th>UMC details</th><th>Remarks</th><th class="no-print">Actions</th></tr></thead><tbody>${rows.map(r=>`<tr data-id="${escapeHtml(r.id)}"><td class="no-print"><input type="checkbox" class="rowSelect" value="${escapeHtml(r.id)}"></td><td>${fmtDate(r.exam_date)}<br>${escapeHtml(r.semester)}</td><td>${escapeHtml(r.member_name)}</td><td>${escapeHtml(r.block)} / ${escapeHtml(r.slot)}<br>${getReportRoomDisplay(r)}</td><td>${getReportMonitoringDisplay(r)}</td><td>${(r.report_flags||[]).map(f=>`<span class="pill">${escapeHtml(normalizeFlag(f.flag))}</span>`).join(' ')||'—'}</td><td>${(r.duty_incidents||[]).map(formatDutyIncident).join('<hr>')||'—'}</td><td>${(r.umc_incidents||[]).map(u=>`<b>${escapeHtml(u.student_name)}</b> (${escapeHtml(u.student_reg_no)})<br>Invigilator: ${escapeHtml(u.invigilator_name)}<br>Block ${escapeHtml(u.block)}, Room ${escapeHtml(u.room_number)}`).join('<hr>')||'—'}</td><td>${escapeHtml(r.remarks||'—')}</td><td class="no-print"><div class="row-actions"><button type="button" class="secondary small edit-report" data-id="${escapeHtml(r.id)}">Edit</button><button type="button" class="danger small delete-report" data-id="${escapeHtml(r.id)}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 let adminRows=[];
 async function loadAdmin(){const el=$('adminContent');el.textContent='Loading…';const {data,error}=await fetchReports(false);if(error){el.innerHTML=`<div class="notice error">${escapeHtml(error.message)}</div>`;return}adminRows=data||[];
