@@ -86,7 +86,7 @@ button.small{padding:6px 10px;font-size:12px}
 <p class="muted">No account or sign-in is required. Complete one report for each room / slot monitored.</p>
 <div class="grid">
 <div class="field"><label>Committee Member Name <span class="required">*</span></label><input id="memberName" required placeholder="Enter your full name"></div>
-<div class="field"><label>Current Semester <span class="required">*</span></label><input id="semester" placeholder="e.g. Fall 2026" required></div>
+<div class="field"><label>Current Semester <span class="required">*</span></label><select id="semester" required><option value="">Select semester</option><option value="FA26">FA26</option><option value="SP27">SP27</option><option value="FA27">FA27</option><option value="Other">Other</option></select><input id="otherSemester" class="hidden" style="margin-top:8px" placeholder="Enter semester" required></div>
 <div class="field"><label>Examination Date <span class="required">*</span></label><input id="examDate" type="date" required></div>
 <div class="field"><label>Block <span class="required">*</span></label><select id="block" required><option value="">Select block</option><option>A</option><option>B</option><option>C</option><option>D</option><option>W</option><option>Other</option></select></div>
 <div class="field hidden" id="otherBlockWrap"><label>Specify block *</label><input id="otherBlock"></div>
@@ -236,7 +236,10 @@ function syncUmcSection(){
  if(checked){section.classList.remove('hidden');if(!$('umcList').querySelector('.umc-entry'))addUmc();}
  else{section.classList.add('hidden');$('umcList').innerHTML='';}
 }
-function toggleOther(){ $('otherBlockWrap').classList.toggle('hidden',$('block').value!=='Other');$('otherSlotWrap').classList.toggle('hidden',$('slot').value!=='Other')}
+function toggleOther(){ $('otherBlockWrap').classList.toggle('hidden',$('block').value!=='Other');$('otherSlotWrap').classList.toggle('hidden',$('slot').value!=='Other');syncSemesterField()}
+function syncSemesterField(){const other=$('semester').value==='Other';$('otherSemester').classList.toggle('hidden',!other);$('otherSemester').required=other;if(!other)$('otherSemester').value=''}
+function getSemesterValue(){return $('semester').value==='Other'?$('otherSemester').value.trim():$('semester').value} 
+$('semester').addEventListener('change',syncSemesterField);
 function syncDutySection(){
   const selected=[...document.querySelectorAll('input[name="flag"]:checked')]
     .map(x=>x.value)
@@ -390,6 +393,7 @@ async function onSession(session){
 }
 
 $('reportForm').onsubmit=async e=>{e.preventDefault();msg('formMsg','');const flags=[...document.querySelectorAll('input[name=flag]:checked')].map(x=>x.value);
+if(flags.length===0)return msg('formMsg','Please select at least one option under Confirmed room / faculty incidents.',true);
 const incidents=[...document.querySelectorAll('#incidentList .incident')].map(x=>{
   const type=x.querySelector('.incidentType').value;
   const allowsRelated=type==='Swap'||type==='Replacement';
@@ -417,8 +421,8 @@ if(flags.includes('UMC')&&(!umcDetails.length||umcDetails.some(x=>!x.student_nam
 const lateSummary=paperStatus==='Late'
   ? `Late Paper: Invigilator=${lateInvigilator}; Department=${lateDepartment}; Room=${lateRoom}`
   : '';
-const payload={member_name:$('memberName').value.trim(),semester:$('semester').value.trim(),exam_date:$('examDate').value,block:$('block').value==='Other'?'Other: '+$('otherBlock').value.trim():$('block').value,slot:$('slot').value==='Other'?'Other: '+$('otherSlot').value.trim():$('slot').value,room_number:'Not recorded',monitoring_confirmation:'Not collected',paper_starting_status:paperStatus,remarks:lateSummary};
-if(!payload.member_name||!payload.semester||!payload.exam_date||!payload.block||!payload.slot)return msg('formMsg','Complete all required report fields.',true);
+const payload={member_name:$('memberName').value.trim(),semester:getSemesterValue(),exam_date:$('examDate').value,block:$('block').value==='Other'?'Other: '+$('otherBlock').value.trim():$('block').value,slot:$('slot').value==='Other'?'Other: '+$('otherSlot').value.trim():$('slot').value,room_number:'Not recorded',monitoring_confirmation:'Not collected',paper_starting_status:paperStatus,remarks:lateSummary};
+if(!payload.member_name||!payload.semester||!payload.exam_date||!payload.block||!payload.slot)return msg('formMsg','Complete all required report fields, including the semester.',true);
 if($('block').value==='Other'&&!$('otherBlock').value.trim())return msg('formMsg','Specify the other block.',true);
 if($('slot').value==='Other'&&!$('otherSlot').value.trim())return msg('formMsg','Specify the other slot.',true);
 $('submitReport').disabled=true;
@@ -604,12 +608,17 @@ function addEditUmcRow(data={}){
   div.querySelector('.eUmcBlock').value=data.block||'';
   div.querySelector('.eUmcRoom').value=data.room_number||'';
 }
+function syncEditSemesterField(){const other=$('editSemester').value==='Other';$('editOtherSemester').classList.toggle('hidden',!other);$('editOtherSemester').required=other;if(!other)$('editOtherSemester').value=''}
+$('editSemester').addEventListener('change',syncEditSemesterField);
 function openEditModal(id){
   const r=adminRows.find(x=>String(x.id)===String(id));
   if(!r)return;
   $('editReportId').value=r.id;
   $('editMemberName').value=r.member_name||'';
-  $('editSemester').value=r.semester||'';
+  const knownSemesters=['FA26','SP27','FA27'];
+  if(knownSemesters.includes(r.semester||'')){$('editSemester').value=r.semester;$('editOtherSemester').value='';}
+  else{$('editSemester').value=r.semester?'Other':'';$('editOtherSemester').value=r.semester||'';}
+  syncEditSemesterField();if($('editSemester').value==='Other')$('editOtherSemester').value=r.semester||'';
   $('editExamDate').value=r.exam_date||'';
   $('editBlock').value=r.block||'';
   $('editSlot').value=r.slot||'';
@@ -633,6 +642,7 @@ $('editReportForm').onsubmit=async e=>{
   e.preventDefault();
   const id=$('editReportId').value;
   const flags=[...document.querySelectorAll('#editFlagsWrap input[type=checkbox]:checked')].map(cb=>cb.value);
+  if(flags.length===0){alert('Please select at least one flag before saving changes.');return;}
   const incidents=[...document.querySelectorAll('.edit-incident')].map(box=>({
     report_id:id,
     incident_type:box.querySelector('.eIncType').value,
@@ -652,7 +662,7 @@ $('editReportForm').onsubmit=async e=>{
   }));
   const updatePayload={
     member_name:$('editMemberName').value.trim(),
-    semester:$('editSemester').value.trim(),
+    semester:$('editSemester').value==='Other'?$('editOtherSemester').value.trim():$('editSemester').value,
     exam_date:$('editExamDate').value,
     block:$('editBlock').value.trim(),
     slot:$('editSlot').value.trim(),
@@ -1326,7 +1336,7 @@ wirePdfPreviewBar();
       <input type="hidden" id="editReportId">
       <div class="grid">
         <div class="field"><label>Committee Member Name *</label><input id="editMemberName" required></div>
-        <div class="field"><label>Current Semester *</label><input id="editSemester" required></div>
+        <div class="field"><label>Current Semester *</label><select id="editSemester" required><option value="">Select semester</option><option value="FA26">FA26</option><option value="SP27">SP27</option><option value="FA27">FA27</option><option value="Other">Other</option></select><input id="editOtherSemester" class="hidden" style="margin-top:8px" placeholder="Enter semester" required></div>
         <div class="field"><label>Examination Date *</label><input id="editExamDate" type="date" required></div>
         <div class="field"><label>Block *</label><input id="editBlock" required></div>
         <div class="field"><label>Examination Slot *</label><input id="editSlot" required></div>
